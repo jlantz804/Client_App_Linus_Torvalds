@@ -4,39 +4,10 @@ public class Lessons
 {
     private static readonly string[] _schoolLevels = ["Elementary", "Middle School", "High School"];
 
-    private static readonly Dictionary<string, string> _elementaryCategories = new(StringComparer.Ordinal)
-    {
-        ["Overhand throwing"] = "Object control skills",
-        ["Underhand tossing"] = "Object control skills",
-        ["Kicking"] = "Object control skills",
-        ["Striking"] = "Object control skills",
-        ["Catching"] = "Object control skills",
-        ["Run"] = "Locomotor movements",
-        ["Walk"] = "Locomotor movements",
-        ["Gallop"] = "Locomotor movements",
-        ["Hop"] = "Locomotor movements",
-        ["Leap"] = "Locomotor movements",
-        ["Side side"] = "Locomotor movements",
-        ["Skip"] = "Locomotor movements",
-        ["Jump"] = "Locomotor movements"
-    };
-
-    private static readonly string[] _middleHighActivities =
-    [
-        "Soccer",
-        "Football",
-        "Basketball",
-        "Gymnastics",
-        "Swimming",
-        "Baseball/softball",
-        "Volleyball",
-        "Badminton",
-        "Pickleball",
-        "Team activities",
-        "Tchoukball",
-        "Weightlifting",
-        "Yoga"
-    ];
+    // Loaded from Supabase when opening the lesson-plan activity picker.
+    private readonly Dictionary<string, string> _activityCategories =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim _activityLookupLock = new(1, 1);
 
     private readonly IDatabase _database;
     private readonly List<LessonPlan> _allPlans = [];
@@ -49,19 +20,60 @@ public class Lessons
         _database = database;
     }
 
-    public string[] GetActivities(string? schoolLevel)
+    // Joey/Rishi integration: read the SAME activities used by ActivitiesPage.
+    // This fixes new activities missing from the New Lesson Plan picker.
+    public async Task<IReadOnlyList<string>> GetActivitiesAsync(string? schoolLevel)
     {
-        return schoolLevel switch
+        await _activityLookupLock.WaitAsync();
+        try
         {
-            "Elementary" => _elementaryCategories.Keys.ToArray(),
-            "Middle School" or "High School" => _middleHighActivities,
-            _ => Array.Empty<string>()
-        };
+            string? code = schoolLevel switch
+            {
+                "Elementary" or "Elementary School" => "elementary",
+                "Middle School" => "middle",
+                "High School" => "high",
+                _ => null
+            };
+
+            if (code is null)
+            {
+                _activityCategories.Clear();
+                return Array.Empty<string>();
+            }
+
+            var categories = await _database.GetActivityCategoriesAsync(code);
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var categoryMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (ActivityCategory category in categories)
+            {
+                var activities = await _database.GetActivitiesByCategoryAsync(category.Id);
+                foreach (ActivityItem activity in activities)
+                {
+                    names.Add(activity.Name);
+                    // Elementary category is chosen from Supabase, not a hard-coded list.
+                    categoryMap.TryAdd(activity.Name, category.Name);
+                }
+            }
+
+            // Only replace the in-memory map after all queries succeed.
+            _activityCategories.Clear();
+            foreach (var entry in categoryMap)
+            {
+                _activityCategories[entry.Key] = entry.Value;
+            }
+
+            return names.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
+        }
+        finally
+        {
+            _activityLookupLock.Release();
+        }
     }
 
     public string? GetCategory(string? activity)
     {
-        return activity is not null && _elementaryCategories.TryGetValue(activity, out var category)
+        return activity is not null && _activityCategories.TryGetValue(activity, out string? category)
             ? category
             : null;
     }

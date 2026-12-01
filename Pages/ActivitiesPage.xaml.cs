@@ -191,7 +191,7 @@ public partial class ActivitiesPage : ContentPage
     {
         string searchText = SearchEntry.Text?.Trim() ?? string.Empty;
         VisibleActivities.Clear();
-        foreach (var activity in _allActivities.OrderBy(a => a.Name,StringComparer.OrdinalIgnoreCase))
+        foreach (var activity in _allActivities.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase))
         {
             if (searchText.Length == 0
                 || activity.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase)
@@ -255,6 +255,24 @@ public partial class ActivitiesPage : ContentPage
         ValidationLabel.IsVisible = false;
         EditorOverlay.IsVisible = true;
     }
+
+
+
+    // Rishi: Show category options when Elementary is checked.
+    private void OnElementaryLevelChanged(
+        object? sender,
+        CheckedChangedEventArgs e)
+    {
+        var categoryPanel =
+            this.FindByName<VerticalStackLayout>(
+                "ElementaryCategoryPanel");
+
+        if (categoryPanel != null)
+        {
+            categoryPanel.IsVisible = e.Value;
+        }
+    }
+
 
     private void OnCancelEditorClicked(object? sender, EventArgs e)
     {

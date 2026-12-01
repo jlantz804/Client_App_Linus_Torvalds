@@ -15,22 +15,23 @@
               ColumnDefinitions="*,Auto"
               ColumnSpacing="12"
               VerticalOptions="Center">
-            <VerticalStackLayout Spacing="4" VerticalOptions="Center">
+            <VerticalStackLayout Spacing="4"
+                    VerticalOptions="Center">
                 <Label Text="TEACHER WORKSPACE"
                        FontSize="11"
                        FontAttributes="Bold"
                        CharacterSpacing="1.5"
-                       TextColor="#55766A" />
+                       TextColor="#55766A"/>
                 <Label Text="Activities"
                        FontSize="30"
                        FontAttributes="Bold"
-                       TextColor="#18352B" />
+                       TextColor="#18352B"/>
                 <Label x:Name="ActivityCountLabel"
                        Text="Loading activities…"
                        FontSize="14"
-                       TextColor="#718078" />
+                       TextColor="#718078"/>
                 <Label x:Name="SchoolLabel"
-                       IsVisible="False" />
+                       IsVisible="False"/>
             </VerticalStackLayout>
             <Button x:Name="NewActivityButton"
                     Grid.Column="1"
@@ -42,7 +43,7 @@
                     FontAttributes="Bold"
                     CornerRadius="14"
                     Padding="16,12"
-                    VerticalOptions="Center" />
+                    VerticalOptions="Center"/>
         </Grid>
 
         <!-- Same search field design as Lesson Plans. -->
@@ -56,11 +57,12 @@
                     StrokeThickness="1"
                     Padding="14,2"
                     StrokeShape="RoundRectangle 14">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="Auto,*"
+                        ColumnSpacing="10">
                     <Label Text="⌕"
                            FontSize="24"
                            TextColor="#718078"
-                           VerticalOptions="Center" />
+                           VerticalOptions="Center"/>
                     <Entry x:Name="SearchEntry"
                            Grid.Column="1"
                            Placeholder="Search activities"
@@ -68,7 +70,7 @@
                            TextColor="#18352B"
                            BackgroundColor="Transparent"
                            ClearButtonVisibility="WhileEditing"
-                           TextChanged="OnSearchTextChanged" />
+                           TextChanged="OnSearchTextChanged"/>
                 </Grid>
             </Border>
             <Button x:Name="RefreshButton"
@@ -79,7 +81,7 @@
                     TextColor="#216A50"
                     FontAttributes="Bold"
                     CornerRadius="12"
-                    Padding="12,10" />
+                    Padding="12,10"/>
         </Grid>
 
         <Grid Grid.Row="3">
@@ -91,25 +93,27 @@
                 <Label Text="Choose an activity category"
                        FontSize="19"
                        FontAttributes="Bold"
-                       TextColor="#18352B" />
+                       TextColor="#18352B"/>
                 <Label Text="Select a category to view and manage its activities."
                        FontSize="14"
-                       TextColor="#718078" />
+                       TextColor="#718078"/>
 
                 <Border BackgroundColor="White"
                         Stroke="#E1E9E4"
                         StrokeThickness="1"
                         Padding="18"
                         StrokeShape="RoundRectangle 18">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <VerticalStackLayout Spacing="5" VerticalOptions="Center">
+                    <Grid ColumnDefinitions="*,Auto"
+                            ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="5"
+                                VerticalOptions="Center">
                             <Label Text="Object Control Skills"
                                    FontSize="19"
                                    FontAttributes="Bold"
-                                   TextColor="#18352B" />
+                                   TextColor="#18352B"/>
                             <Label Text="Throwing, tossing, kicking, striking, and catching"
                                    FontSize="13"
-                                   TextColor="#718078" />
+                                   TextColor="#718078"/>
                         </VerticalStackLayout>
                         <Button x:Name="ObjectControlButton"
                                 Grid.Column="1"
@@ -120,7 +124,7 @@
                                 FontAttributes="Bold"
                                 CornerRadius="10"
                                 Padding="14,8"
-                                VerticalOptions="Center" />
+                                VerticalOptions="Center"/>
                     </Grid>
                 </Border>
 
@@ -129,15 +133,17 @@
                         StrokeThickness="1"
                         Padding="18"
                         StrokeShape="RoundRectangle 18">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <VerticalStackLayout Spacing="5" VerticalOptions="Center">
+                    <Grid ColumnDefinitions="*,Auto"
+                            ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="5"
+                                VerticalOptions="Center">
                             <Label Text="Locomotor Movements"
                                    FontSize="19"
                                    FontAttributes="Bold"
-                                   TextColor="#18352B" />
+                                   TextColor="#18352B"/>
                             <Label Text="Running, walking, hopping, jumping, and more"
                                    FontSize="13"
-                                   TextColor="#718078" />
+                                   TextColor="#718078"/>
                         </VerticalStackLayout>
                         <Button x:Name="LocomotorButton"
                                 Grid.Column="1"
@@ -148,7 +154,7 @@
                                 FontAttributes="Bold"
                                 CornerRadius="10"
                                 Padding="14,8"
-                                VerticalOptions="Center" />
+                                VerticalOptions="Center"/>
                     </Grid>
                 </Border>
             </VerticalStackLayout>
@@ -158,15 +164,17 @@
                   IsVisible="False"
                   RowDefinitions="Auto,*"
                   RowSpacing="12">
-                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
-                    <VerticalStackLayout Spacing="3" VerticalOptions="Center">
+                <Grid Grid.Row="0"
+                        ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="3"
+                            VerticalOptions="Center">
                         <Label x:Name="CategoryTitle"
                                FontSize="19"
                                FontAttributes="Bold"
-                               TextColor="#18352B" />
+                               TextColor="#18352B"/>
                         <Label Text="Activities available in this category"
                                FontSize="13"
-                               TextColor="#718078" />
+                               TextColor="#718078"/>
                     </VerticalStackLayout>
                     <Button x:Name="BackToCategoriesButton"
                             Grid.Column="1"
@@ -178,7 +186,7 @@
                             FontAttributes="Bold"
                             CornerRadius="10"
                             Padding="12,8"
-                            VerticalOptions="Center" />
+                            VerticalOptions="Center"/>
                 </Grid>
 
                 <CollectionView Grid.Row="1"
@@ -186,22 +194,24 @@
                                 ItemsSource="{Binding VisibleActivities}"
                                 SelectionMode="None">
                     <CollectionView.EmptyView>
-                        <VerticalStackLayout Padding="20,48" Spacing="10"
+                        <VerticalStackLayout Padding="20,48"
+                                Spacing="10"
                                              HorizontalOptions="Center"
                                              VerticalOptions="Center">
                             <Label Text="No activities found"
                                    FontSize="20"
                                    FontAttributes="Bold"
                                    TextColor="#18352B"
-                                   HorizontalTextAlignment="Center" />
+                                   HorizontalTextAlignment="Center"/>
                             <Label Text="Try another search or add a new activity."
                                    FontSize="14"
                                    TextColor="#718078"
-                                   HorizontalTextAlignment="Center" />
+                                   HorizontalTextAlignment="Center"/>
                         </VerticalStackLayout>
                     </CollectionView.EmptyView>
                     <CollectionView.ItemsLayout>
-                        <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                        <LinearItemsLayout Orientation="Vertical"
+                                ItemSpacing="12"/>
                     </CollectionView.ItemsLayout>
                     <CollectionView.ItemTemplate>
                         <DataTemplate>
@@ -210,14 +220,16 @@
                                     StrokeThickness="1"
                                     Padding="18"
                                     StrokeShape="RoundRectangle 18">
-                                <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Grid RowDefinitions="Auto,Auto,Auto"
+                                        RowSpacing="10">
+                                    <Grid ColumnDefinitions="*,Auto"
+                                            ColumnSpacing="8">
                                         <Label Text="{Binding Name}"
                                                FontSize="19"
                                                FontAttributes="Bold"
                                                TextColor="#18352B"
                                                LineBreakMode="WordWrap"
-                                               VerticalOptions="Center" />
+                                               VerticalOptions="Center"/>
                                         <Border Grid.Column="1"
                                                 BackgroundColor="#EAF3ED"
                                                 StrokeThickness="0"
@@ -227,7 +239,7 @@
                                             <Label Text="ACTIVITY"
                                                    FontSize="11"
                                                    FontAttributes="Bold"
-                                                   TextColor="#216A50" />
+                                                   TextColor="#216A50"/>
                                         </Border>
                                     </Grid>
                                     <Label Grid.Row="1"
@@ -240,22 +252,25 @@
                                             <DataTrigger TargetType="Label"
                                                          Binding="{Binding Description}"
                                                          Value="{x:Null}">
-                                                <Setter Property="IsVisible" Value="False" />
+                                                <Setter Property="IsVisible"
+                                                        Value="False"/>
                                             </DataTrigger>
                                             <DataTrigger TargetType="Label"
                                                          Binding="{Binding Description}"
                                                          Value="">
-                                                <Setter Property="IsVisible" Value="False" />
+                                                <Setter Property="IsVisible"
+                                                        Value="False"/>
                                             </DataTrigger>
                                         </Label.Triggers>
                                     </Label>
-                                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                                    <Grid Grid.Row="2"
+                                            ColumnDefinitions="*,Auto">
                                         <Label Text="ADAPTED PE LIBRARY"
                                                FontSize="10"
                                                CharacterSpacing="1"
                                                FontAttributes="Bold"
                                                TextColor="#9AA7A0"
-                                               VerticalOptions="Center" />
+                                               VerticalOptions="Center"/>
                                         <Button Grid.Column="1"
                                                 Text="Delete"
                                                 Clicked="OnDeleteClicked"
@@ -264,7 +279,7 @@
                                                 TextColor="#A64232"
                                                 FontAttributes="Bold"
                                                 CornerRadius="10"
-                                                Padding="14,8" />
+                                                Padding="14,8"/>
                                     </Grid>
                                 </Grid>
                             </Border>
@@ -274,16 +289,18 @@
             </Grid>
         </Grid>
 
-        <HorizontalStackLayout Grid.Row="4" Spacing="10" VerticalOptions="Center">
+        <HorizontalStackLayout Grid.Row="4"
+                Spacing="10"
+                VerticalOptions="Center">
             <ActivityIndicator x:Name="BusySpinner"
                                IsRunning="False"
                                IsVisible="False"
-                               Color="#216A50" />
+                               Color="#216A50"/>
             <Label x:Name="StatusLabel"
                    FontSize="13"
                    TextColor="#718078"
                    LineBreakMode="WordWrap"
-                   VerticalOptions="Center" />
+                   VerticalOptions="Center"/>
         </HorizontalStackLayout>
 
         <!-- Same pop-up editor design as Lesson Plans, for adding activities. -->
@@ -305,36 +322,76 @@
                         <Label Text="New activity"
                                FontSize="24"
                                FontAttributes="Bold"
-                               TextColor="#18352B" />
+                               TextColor="#18352B"/>
                         <Label Text="Add an activity to the selected school category."
                                FontSize="14"
-                               TextColor="#718078" />
+                               TextColor="#718078"/>
                         <Label Text="Category"
                                FontSize="12"
                                FontAttributes="Bold"
-                               TextColor="#46574E" />
+                               TextColor="#46574E"/>
                         <Label x:Name="EditorCategoryLabel"
                                FontSize="14"
                                TextColor="#216A50"
-                               FontAttributes="Bold" />
+                               FontAttributes="Bold"/>
                         <Label Text="Activity name"
                                FontSize="12"
                                FontAttributes="Bold"
-                               TextColor="#46574E" />
+                               TextColor="#46574E"/>
                         <Entry x:Name="ActivityNameEntry"
                                Placeholder="e.g. Balance relay"
                                MaxLength="100"
-                               ClearButtonVisibility="WhileEditing" />
+                               ClearButtonVisibility="WhileEditing"/>
+                        <!-- NEW: School-level selection -->
+                        <Label Text="Show this activity in"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               TextColor="#46574E"/>
+
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox x:Name="ElementaryLevelCheckBox"
+                                      Color="#216A50"
+                                      CheckedChanged="OnElementaryLevelChanged"/>
+                            <Label Text="Elementary"
+                                    VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox x:Name="MiddleLevelCheckBox"
+                                      Color="#216A50"/>
+                            <Label Text="Middle School"
+                                    VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <HorizontalStackLayout Spacing="8">
+                            <CheckBox x:Name="HighLevelCheckBox"
+                                      Color="#216A50"/>
+                            <Label Text="High School"
+                                    VerticalOptions="Center"/>
+                        </HorizontalStackLayout>
+
+                        <VerticalStackLayout x:Name="ElementaryCategoryPanel"
+                                             IsVisible="False"
+                                             Spacing="5">
+                            <Label Text="Elementary activity category"
+                                    FontSize="12"
+                                    FontAttributes="Bold" />
+
+                            <Picker x:Name="ElementaryCategoryPicker"
+                                    Title="Choose an Elementary category"/>
+                        </VerticalStackLayout>
                         <Label x:Name="ValidationLabel"
                                IsVisible="False"
                                FontSize="12"
-                               TextColor="#A64232" />
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,4,0,0">
+                               TextColor="#A64232"/>
+                        <Grid ColumnDefinitions="*,*"
+                                ColumnSpacing="10"
+                                Margin="0,4,0,0">
                             <Button Text="Cancel"
                                     Clicked="OnCancelEditorClicked"
                                     BackgroundColor="#F1F5F2"
                                     TextColor="#46574E"
-                                    CornerRadius="12" />
+                                    CornerRadius="12"/>
                             <Button x:Name="SaveActivityButton"
                                     Grid.Column="1"
                                     Text="Save activity"
@@ -342,7 +399,7 @@
                                     BackgroundColor="#216A50"
                                     TextColor="White"
                                     FontAttributes="Bold"
-                                    CornerRadius="12" />
+                                    CornerRadius="12"/>
                         </Grid>
                     </VerticalStackLayout>
                 </Border>

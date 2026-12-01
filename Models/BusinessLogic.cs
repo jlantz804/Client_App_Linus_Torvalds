@@ -3,6 +3,25 @@ using System.Diagnostics;
 
 namespace Client_App.Models;
 
+// Rishi: Saving to multiple levels can partially succeed if one request fails.
+public sealed record ActivityBatchResult(
+    IReadOnlyList<string> Added,
+    IReadOnlyList<string> AlreadyExists,
+    IReadOnlyList<string> Failed)
+{
+    public string Summary
+    {
+        get
+        {
+            var messages = new List<string>();
+            if (Added.Count > 0) messages.Add("Added to: " + string.Join(", ", Added));
+            if (AlreadyExists.Count > 0) messages.Add("Already existed in: " + string.Join(", ", AlreadyExists));
+            if (Failed.Count > 0) messages.Add("Could not save: " + string.Join("; ", Failed));
+            return string.Join("\n", messages);
+        }
+    }
+}
+
 public class BusinessLogic
 {
     private IDatabase Database { get; set; }
@@ -138,6 +157,87 @@ public class BusinessLogic
 
         return Database.UpdateEquipmentModificationAsync(modification);
     }
+    // Rishi: Add the same named activity to each chosen school level.
+    // Existing schema has one category per level, so each level gets a separate row.
+    public async Task<ActivityBatchResult> AddActivityToLevelsAsync(
+        string? name,
+        IEnumerable<string> schoolLevels,
+        string? elementaryCategory)
+    {
+        var added = new List<string>();
+        var duplicates = new List<string>();
+        var failed = new List<string>();
+        string cleanName = name?.Trim() ?? string.Empty;
+
+        if (cleanName.Length == 0 || cleanName.Length > 100)
+        {
+            failed.Add("Activity name must be between 1 and 100 characters.");
+            return new ActivityBatchResult(added, duplicates, failed);
+        }
+
+        var levels = schoolLevels.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (levels.Length == 0)
+        {
+            failed.Add("Select at least one school level.");
+            return new ActivityBatchResult(added, duplicates, failed);
+        }
+
+        foreach (string level in levels)
+        {
+            string displayLevel = level switch
+            {
+                "elementary" => "Elementary",
+                "middle" => "Middle School",
+                "high" => "High School",
+                _ => level
+            };
+
+            string? categoryName = level switch
+            {
+                "elementary" => elementaryCategory,
+                "middle" or "high" => "Sports & Activities",
+                _ => null
+            };
+            if (string.IsNullOrWhiteSpace(categoryName))
+            {
+                failed.Add($"{displayLevel}: choose a valid category");
+                continue;
+            }
+
+            try
+            {
+                var categories = await GetActivityCategoriesAsync(level);
+                var target = categories.FirstOrDefault(c =>
+                    string.Equals(c.Name, categoryName, StringComparison.OrdinalIgnoreCase));
+                if (target is null)
+                {
+                    failed.Add($"{displayLevel}: category '{categoryName}' not found");
+                    continue;
+                }
+
+                ActivityError status = await AddActivityAsync(target.Id, cleanName);
+                switch (status)
+                {
+                    case ActivityError.NoError:
+                        added.Add(displayLevel);
+                        break;
+                    case ActivityError.DuplicateActivity:
+                        duplicates.Add(displayLevel);
+                        break;
+                    default:
+                        failed.Add($"{displayLevel}: {status.ToUserMessage()}");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                failed.Add($"{displayLevel}: {ex.Message}");
+            }
+        }
+
+        return new ActivityBatchResult(added, duplicates, failed);
+    }
+
     // Rishi: Activities logic
     public Task<IReadOnlyList<ActivityCategory>> GetActivityCategoriesAsync(string schoolLevel)
     {
