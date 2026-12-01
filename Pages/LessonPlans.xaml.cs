@@ -10,6 +10,7 @@ public partial class LessonPlans : ContentPage
     private readonly SupabaseService _supabase;
     public string? SchoolLevel { get; set; }
     private LessonPlan? _editingPlan;
+    private int _activityRequestVersion;
 
     public ObservableCollection<LessonPlan> VisiblePlans { get; } = [];
 
@@ -34,7 +35,7 @@ public partial class LessonPlans : ContentPage
         await Shell.Current.GoToAsync("..");
     }
 
-    private void OnAddClicked(object? sender, EventArgs e)
+    private async void OnAddClicked(object? sender, EventArgs e)
     {
         _editingPlan = null;
         EditorHeading.Text = "New lesson plan";
@@ -47,7 +48,7 @@ public partial class LessonPlans : ContentPage
         var selectedSchoolLevel = SchoolLevelPicker.SelectedItem as string;
         LockedSwitch.IsToggled = false;
         LockedSwitch.IsEnabled = true;
-        ActivityPicker.ItemsSource = _lessons.GetActivities(selectedSchoolLevel);
+        ActivityPicker.ItemsSource = Array.Empty<string>();
         ActivityPicker.SelectedIndex = -1;
         CategoryEntry.Text = string.Empty;
         CategoryEntry.IsReadOnly = _lessons.IsCategoryReadOnly(selectedSchoolLevel);
@@ -57,9 +58,10 @@ public partial class LessonPlans : ContentPage
         ObjectivesEditor.Text = string.Empty;
         ValidationLabel.IsVisible = false;
         EditorOverlay.IsVisible = true;
+        await LoadActivityChoicesAsync(selectedSchoolLevel);
     }
 
-    private void OnEditClicked(object? sender, EventArgs e)
+    private async void OnEditClicked(object? sender, EventArgs e)
     {
         if ((sender as Button)?.CommandParameter is not LessonPlan plan)
         {
@@ -70,8 +72,8 @@ public partial class LessonPlans : ContentPage
         EditorHeading.Text = "Edit lesson plan";
         TitleEntry.Text = plan.Title;
         SchoolLevelPicker.SelectedItem = plan.SchoolLevel;
-        ActivityPicker.ItemsSource = _lessons.GetActivities(plan.SchoolLevel);
-        ActivityPicker.SelectedItem = plan.Activity;
+        ActivityPicker.ItemsSource = Array.Empty<string>();
+        ActivityPicker.SelectedIndex = -1;
         CategoryEntry.Text = plan.Category;
         CategoryEntry.IsReadOnly = _lessons.IsCategoryReadOnly(plan.SchoolLevel);
         GradeEntry.Text = plan.GradeLevel;
@@ -82,6 +84,9 @@ public partial class LessonPlans : ContentPage
         LockedSwitch.IsEnabled = plan.CanManageLock;
         ValidationLabel.IsVisible = false;
         EditorOverlay.IsVisible = true;
+        await LoadActivityChoicesAsync(plan.SchoolLevel, plan.Activity);
+        // Preserve the category recorded on the existing plan.
+        CategoryEntry.Text = plan.Category;
     }
 
     private async void OnDeleteClicked(object? sender, EventArgs e)
@@ -168,12 +173,50 @@ public partial class LessonPlans : ContentPage
         EditorOverlay.IsVisible = false;
     }
 
-    private void OnSchoolLevelChanged(object? sender, EventArgs e)
+    private async void OnSchoolLevelChanged(object? sender, EventArgs e)
     {
         var schoolLevel = SchoolLevelPicker.SelectedItem as string;
-        ActivityPicker.ItemsSource = _lessons.GetActivities(schoolLevel);
         CategoryEntry.Text = string.Empty;
         CategoryEntry.IsReadOnly = _lessons.IsCategoryReadOnly(schoolLevel);
+        await LoadActivityChoicesAsync(schoolLevel);
+    }
+
+    // Retrieve the current list whenever the editor opens or the level changes.
+    private async Task LoadActivityChoicesAsync(string? schoolLevel, string? selectName = null)
+    {
+        int requestVersion = ++_activityRequestVersion;
+        ActivityPicker.ItemsSource = Array.Empty<string>();
+        ActivityPicker.SelectedIndex = -1;
+        if (string.IsNullOrWhiteSpace(schoolLevel)) return;
+
+        try
+        {
+            var names = await _lessons.GetActivitiesAsync(schoolLevel);
+            if (requestVersion != _activityRequestVersion ||
+                !string.Equals(SchoolLevelPicker.SelectedItem as string, schoolLevel, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            ActivityPicker.ItemsSource = names.ToArray();
+            if (!string.IsNullOrWhiteSpace(selectName))
+            {
+                // Keep older plans editable even if their original activity was deleted.
+                if (!names.Contains(selectName, StringComparer.OrdinalIgnoreCase))
+                {
+                    ActivityPicker.ItemsSource = names.Append(selectName).ToArray();
+                }
+                ActivityPicker.SelectedItem = (ActivityPicker.ItemsSource as IEnumerable<string>)?
+                    .FirstOrDefault(n => string.Equals(n, selectName, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+        catch (Exception ex)
+        {
+            if (requestVersion == _activityRequestVersion)
+            {
+                ShowValidation($"Unable to load activities from Supabase: {ex.Message}");
+            }
+        }
     }
 
     private void OnActivityChanged(object? sender, EventArgs e)
