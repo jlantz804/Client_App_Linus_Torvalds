@@ -93,6 +93,21 @@ public partial class DestinationPage : ContentPage
     // For DrillsPage - Gavin
     private async void OnDrillsClicked(object? sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(nameof(DrillsPage));
+        string code = SchoolLevel switch
+        {
+            "Elementary" or "Elementary School" => "elementary",
+            "Middle School" => "middle",
+            "High School" => "high",
+            _ => string.Empty
+        };
+
+        if (string.IsNullOrEmpty(code))
+        {
+            await DisplayAlertAsync("School Level", "Please select a school level first.", "OK");
+            return;
+        }
+
+        await Shell.Current.GoToAsync(
+            $"{nameof(DrillsPage)}?schoolLevel={Uri.EscapeDataString(code)}");
     }
 }
