@@ -138,6 +138,8 @@ public class Lessons
         DateTime? scheduledDate,
         string? durationText,
         string? objectives,
+        string? imageUrl,
+        string? gifUrl,
         bool locked,
         string currentUser,
         bool isAdmin)
@@ -183,6 +185,8 @@ public class Lessons
             ScheduledDate = scheduledDate ?? DateTime.Today,
             DurationMinutes = duration,
             Objectives = objectives,
+            ImageUrl = imageUrl,
+            GifUrl = gifUrl,
             CreatedBy = editingPlan is null ? currentUser : editingPlan.CreatedBy,
             Locked = locked
         };

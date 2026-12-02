@@ -34,9 +34,9 @@ public partial class TeacherSignInPage : ContentPage
 
             await Shell.Current.GoToAsync($"//{nameof(SchoolLevelPage)}");
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            ShowMessage(SignInMessageLabel, exception.Message);
+            ShowMessage(SignInMessageLabel, "We couldn't sign you in. Check your email and password, then try again.");
         }
         finally
         {
@@ -94,9 +94,9 @@ public partial class TeacherSignInPage : ContentPage
                 EmailEntry.Text = email;
             }
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            ShowMessage(CreateAccountMessageLabel, exception.Message);
+            ShowMessage(CreateAccountMessageLabel, "We couldn't create your account. Check your information and try again. If you already have an account, sign in instead.");
         }
         finally
         {

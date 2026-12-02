@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using Client_App.Models;
+using Microsoft.Maui.Media;
+using Microsoft.Maui.Storage;
 
 namespace Client_App;
 
@@ -10,7 +12,33 @@ public partial class LessonPlans : ContentPage
     private readonly SupabaseService _supabase;
     public string? SchoolLevel { get; set; }
     private LessonPlan? _editingPlan;
+    private FileResult? _pendingImage;
+    private FileResult? _pendingGif;
+    private string? _imageUrl;
+    private string? _gifUrl;
     private int _activityRequestVersion;
+    private const long _maxImageBytes = 20 * 1024 * 1024;
+    private const long _maxGifBytes = 50 * 1024 * 1024;
+    private static readonly Dictionary<string, string> _imageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".png"] = "image/png",
+        [".webp"] = "image/webp",
+        [".heic"] = "image/heic",
+        [".heif"] = "image/heif"
+    };
+    private static readonly Dictionary<string, string> _gifContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".gif"] = "image/gif"
+    };
+    private static readonly FilePickerFileType _gifFileType = new(new Dictionary<DevicePlatform, IEnumerable<string>>
+    {
+        [DevicePlatform.Android] = new[] { "image/gif" },
+        [DevicePlatform.iOS] = new[] { "com.compuserve.gif" },
+        [DevicePlatform.MacCatalyst] = new[] { "com.compuserve.gif" },
+        [DevicePlatform.WinUI] = new[] { ".gif" }
+    });
 
     public ObservableCollection<LessonPlan> VisiblePlans { get; } = [];
 
@@ -56,6 +84,11 @@ public partial class LessonPlans : ContentPage
         ScheduledDatePicker.Date = DateTime.Today;
         DurationEntry.Text = string.Empty;
         ObjectivesEditor.Text = string.Empty;
+        _pendingImage = null;
+        _pendingGif = null;
+        _imageUrl = null;
+        _gifUrl = null;
+        UpdateMediaStatus();
         ValidationLabel.IsVisible = false;
         EditorOverlay.IsVisible = true;
         await LoadActivityChoicesAsync(selectedSchoolLevel);
@@ -80,6 +113,11 @@ public partial class LessonPlans : ContentPage
         ScheduledDatePicker.Date = plan.ScheduledDate;
         DurationEntry.Text = plan.DurationMinutes.ToString();
         ObjectivesEditor.Text = plan.Objectives;
+        _pendingImage = null;
+        _pendingGif = null;
+        _imageUrl = plan.ImageUrl;
+        _gifUrl = plan.GifUrl;
+        UpdateMediaStatus();
         LockedSwitch.IsToggled = plan.Locked;
         LockedSwitch.IsEnabled = plan.CanManageLock;
         ValidationLabel.IsVisible = false;
@@ -119,6 +157,7 @@ public partial class LessonPlans : ContentPage
                 return;
             }
 
+            await CleanupUploadedMediaAsync(new[] { plan.ImageUrl, plan.GifUrl }.OfType<string>());
             await LoadPlansAsync();
         }
         catch (Exception exception)
@@ -129,6 +168,8 @@ public partial class LessonPlans : ContentPage
 
     private async void OnSaveClicked(object? sender, EventArgs e)
     {
+        var uploadedMedia = new List<string>();
+        SavePlanButton.IsEnabled = false;
         try
         {
             var currentUser = _supabase.CurrentUserId;
@@ -136,6 +177,39 @@ public partial class LessonPlans : ContentPage
             {
                 await DisplayAlertAsync("Sign in required", "Sign in before saving lesson plans.", "OK");
                 return;
+            }
+
+            if (string.IsNullOrWhiteSpace(TitleEntry.Text) ||
+                string.IsNullOrWhiteSpace(SchoolLevelPicker.SelectedItem as string) ||
+                string.IsNullOrWhiteSpace(CategoryEntry.Text) ||
+                string.IsNullOrWhiteSpace(ActivityPicker.SelectedItem as string) ||
+                string.IsNullOrWhiteSpace(GradeEntry.Text) ||
+                string.IsNullOrWhiteSpace(ObjectivesEditor.Text))
+            {
+                ShowValidation("Complete the title, school level, category, activity, grade, and objectives.");
+                return;
+            }
+
+            if (!int.TryParse(DurationEntry.Text, out var duration) || duration <= 0)
+            {
+                ShowValidation("Enter a duration greater than zero minutes.");
+                return;
+            }
+
+            var oldImageUrl = _editingPlan?.ImageUrl;
+            var oldGifUrl = _editingPlan?.GifUrl;
+            var imageUrl = _imageUrl;
+            var gifUrl = _gifUrl;
+            if (_pendingImage is not null)
+            {
+                imageUrl = await UploadMediaAsync(_pendingImage, false);
+                uploadedMedia.Add(imageUrl);
+            }
+
+            if (_pendingGif is not null)
+            {
+                gifUrl = await UploadMediaAsync(_pendingGif, true);
+                uploadedMedia.Add(gifUrl);
             }
 
             var isAdmin = await _supabase.IsCurrentUserAdminAsync();
@@ -149,27 +223,228 @@ public partial class LessonPlans : ContentPage
                 ScheduledDatePicker.Date,
                 DurationEntry.Text,
                 ObjectivesEditor.Text,
+                imageUrl,
+                gifUrl,
                 LockedSwitch.IsToggled,
                 currentUser,
                 isAdmin);
 
             if (validationMessage is not null)
             {
+                await CleanupUploadedMediaAsync(uploadedMedia);
                 ShowValidation(validationMessage);
                 return;
             }
 
+            _imageUrl = imageUrl;
+            _gifUrl = gifUrl;
+            _pendingImage = null;
+            _pendingGif = null;
             EditorOverlay.IsVisible = false;
+            await TryDeleteReplacedMediaAsync(oldImageUrl, imageUrl);
+            await TryDeleteReplacedMediaAsync(oldGifUrl, gifUrl);
             await LoadPlansAsync();
         }
-        catch (Exception exception)
+        catch (InvalidDataException exception)
         {
-            await DisplayAlertAsync("Unable to save lesson plan", exception.Message, "OK");
+            await CleanupUploadedMediaAsync(uploadedMedia);
+            ShowValidation(exception.Message);
         }
+        catch (Exception)
+        {
+            await CleanupUploadedMediaAsync(uploadedMedia);
+            await DisplayAlertAsync(
+                "Unable to save lesson plan",
+                "We couldn't save the lesson plan and its media. Check your connection and try again.",
+                "OK");
+        }
+        finally
+        {
+            SavePlanButton.IsEnabled = true;
+        }
+    }
+
+    private async void OnPickImageClicked(object? sender, EventArgs e) => await SelectMediaAsync(false, false);
+
+    private async void OnCaptureImageClicked(object? sender, EventArgs e) => await SelectMediaAsync(false, true);
+
+    private async void OnPickGifClicked(object? sender, EventArgs e) => await SelectMediaAsync(true, false);
+
+    private async Task SelectMediaAsync(bool isGif, bool capture)
+    {
+        try
+        {
+            FileResult? file;
+            if (isGif)
+            {
+                file = await FilePicker.Default.PickAsync(new PickOptions
+                {
+                    PickerTitle = "Choose lesson GIF",
+                    FileTypes = _gifFileType
+                });
+            }
+            else if (capture)
+            {
+                if (!MediaPicker.Default.IsCaptureSupported)
+                {
+                    ShowValidation("Camera capture is not available on this device.");
+                    return;
+                }
+
+                file = await MediaPicker.Default.CapturePhotoAsync(new MediaPickerOptions { Title = "Take lesson photo" });
+            }
+            else
+            {
+                var files = await MediaPicker.Default.PickPhotosAsync(
+                    new MediaPickerOptions { Title = "Choose lesson image", SelectionLimit = 1 });
+                file = files.FirstOrDefault();
+            }
+
+            if (file is null)
+            {
+                return;
+            }
+
+            _ = GetMediaFormat(file, isGif);
+            if (isGif)
+            {
+                _pendingGif = file;
+            }
+            else
+            {
+                _pendingImage = file;
+            }
+
+            UpdateMediaStatus();
+            ValidationLabel.IsVisible = false;
+        }
+        catch (InvalidDataException)
+        {
+            ShowValidation(isGif
+                ? "Choose an animated GIF file."
+                : "Choose a JPG, PNG, WebP, HEIC, or HEIF image.");
+        }
+        catch (Exception)
+        {
+            ShowValidation("We couldn't access that media. Check app permissions and try again.");
+        }
+    }
+
+    private static (string Extension, string ContentType) GetMediaFormat(FileResult file, bool isGif)
+    {
+        var formats = isGif ? _gifContentTypes : _imageContentTypes;
+        var extension = Path.GetExtension(file.FileName);
+        if (formats.TryGetValue(extension, out var contentType))
+        {
+            return (extension.ToLowerInvariant(), contentType);
+        }
+
+        var fileContentType = file.ContentType?.Split(';', 2)[0].Trim();
+        var match = formats.FirstOrDefault(format =>
+            string.Equals(format.Value, fileContentType, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrEmpty(match.Key))
+        {
+            return (match.Key, match.Value);
+        }
+
+        throw new InvalidDataException("Unsupported media type.");
+    }
+
+    private async Task<string> UploadMediaAsync(FileResult file, bool isGif)
+    {
+        var (extension, contentType) = GetMediaFormat(file, isGif);
+        var maxBytes = isGif ? _maxGifBytes : _maxImageBytes;
+        var temporaryPath = Path.Combine(FileSystem.CacheDirectory, $"{Guid.NewGuid():N}{extension}");
+        try
+        {
+            await using (var source = await file.OpenReadAsync())
+            await using (var destination = File.Create(temporaryPath))
+            {
+                var buffer = new byte[81920];
+                long totalBytes = 0;
+                int bytesRead;
+                while ((bytesRead = await source.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
+                {
+                    totalBytes += bytesRead;
+                    if (totalBytes > maxBytes)
+                    {
+                        throw new InvalidDataException(isGif
+                            ? "GIF files must be 50 MB or smaller."
+                            : "Images must be 20 MB or smaller.");
+                    }
+
+                    await destination.WriteAsync(buffer.AsMemory(0, bytesRead));
+                }
+            }
+
+            await using var uploadStream = File.OpenRead(temporaryPath);
+            return await _supabase.UploadLessonMediaAsync(uploadStream, extension, contentType);
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(temporaryPath);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private void OnRemoveImageClicked(object? sender, EventArgs e)
+    {
+        _pendingImage = null;
+        _imageUrl = null;
+        UpdateMediaStatus();
+    }
+
+    private void OnRemoveGifClicked(object? sender, EventArgs e)
+    {
+        _pendingGif = null;
+        _gifUrl = null;
+        UpdateMediaStatus();
+    }
+
+    private void UpdateMediaStatus()
+    {
+        ImageMediaStatusLabel.Text = _pendingImage?.FileName ?? (_imageUrl is null ? "No image attached" : "Current image attached");
+        GifMediaStatusLabel.Text = _pendingGif?.FileName ?? (_gifUrl is null ? "No GIF attached" : "Current GIF attached");
+        RemoveImageButton.IsVisible = _pendingImage is not null || _imageUrl is not null;
+        RemoveGifButton.IsVisible = _pendingGif is not null || _gifUrl is not null;
+    }
+
+    private async Task CleanupUploadedMediaAsync(IEnumerable<string> urls)
+    {
+        foreach (var url in urls)
+        {
+            try
+            {
+                await _supabase.DeleteLessonMediaAsync(url);
+            }
+            catch (Exception)
+            {
+            }
+        }
+    }
+
+    private async Task TryDeleteReplacedMediaAsync(string? oldUrl, string? newUrl)
+    {
+        if (string.IsNullOrWhiteSpace(oldUrl) || string.Equals(oldUrl, newUrl, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        await CleanupUploadedMediaAsync([oldUrl]);
     }
 
     private void OnCancelEditorClicked(object? sender, EventArgs e)
     {
+        _pendingImage = null;
+        _pendingGif = null;
+        _imageUrl = _editingPlan?.ImageUrl;
+        _gifUrl = _editingPlan?.GifUrl;
+        UpdateMediaStatus();
         EditorOverlay.IsVisible = false;
     }
 
