@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Use the camera to add photos and videos to lesson plans.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Use the microphone to record lesson videos.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Save lesson photos and videos to the photo library when requested.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Choose photos and videos to add to lesson plans.</string>
     <!-- The Mac App Store requires you specify if the app uses encryption. -->
     <!-- Please consult https://developer.apple.com/documentation/bundleresources/information_property_list/itsappusesnonexemptencryption -->
     <!-- <key>ITSAppUsesNonExemptEncryption</key> -->

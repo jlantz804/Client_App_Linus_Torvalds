@@ -69,6 +69,64 @@ public sealed class SupabaseService
         return !string.IsNullOrWhiteSpace(session?.User?.Id);
     }
 
+    public async Task<string> UploadLessonMediaAsync(
+        Stream mediaStream,
+        string extension,
+        string contentType)
+    {
+        await InitializeAsync();
+        var token = await GetActivitiesAccessTokenAsync();
+        var userId = CurrentUserId
+            ?? throw new InvalidOperationException("Sign in before uploading lesson media.");
+        var objectPath = $"{userId}/{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        var encodedPath = string.Join("/", objectPath.Split('/').Select(Uri.EscapeDataString));
+        var url = $"{SupabaseSettings.ProjectUrl.TrimEnd('/')}/storage/v1/object/lesson-media/{encodedPath}";
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        request.Headers.TryAddWithoutValidation("apikey", SupabaseSettings.PublishableKey);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        request.Headers.TryAddWithoutValidation("x-upsert", "false");
+        request.Content = new StreamContent(mediaStream);
+        request.Content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(contentType);
+
+        using var response = await _equipmentHttp.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException("Media upload failed.");
+        }
+
+        return $"{SupabaseSettings.ProjectUrl.TrimEnd('/')}/storage/v1/object/public/lesson-media/{encodedPath}";
+    }
+
+    public async Task DeleteLessonMediaAsync(string publicUrl)
+    {
+        await InitializeAsync();
+        var token = await GetActivitiesAccessTokenAsync();
+        var baseUri = new Uri(SupabaseSettings.ProjectUrl);
+        var prefix = "/storage/v1/object/public/lesson-media/";
+        if (!Uri.TryCreate(publicUrl, UriKind.Absolute, out var mediaUri) ||
+            mediaUri.Scheme != Uri.UriSchemeHttps ||
+            !string.Equals(mediaUri.Host, baseUri.Host, StringComparison.OrdinalIgnoreCase) ||
+            !mediaUri.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var objectPath = Uri.UnescapeDataString(mediaUri.AbsolutePath[prefix.Length..]);
+        using var request = new HttpRequestMessage(
+            HttpMethod.Delete,
+            $"{SupabaseSettings.ProjectUrl.TrimEnd('/')}/storage/v1/object/lesson-media");
+        request.Headers.TryAddWithoutValidation("apikey", SupabaseSettings.PublishableKey);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        request.Content = JsonContent.Create(new { prefixes = new[] { objectPath } });
+
+        using var response = await _equipmentHttp.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException("Media cleanup failed.");
+        }
+    }
+
     public async Task<bool> IsCurrentUserAdminAsync()
     {
         var userId = CurrentUserId;

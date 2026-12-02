@@ -43,6 +43,18 @@ public sealed class LessonPlan : BaseModel
     [Column("objectives")]
     public string Objectives { get; set; } = string.Empty;
 
+    [Column("image_url")]
+    public string? ImageUrl { get; set; }
+
+    [Column("gif_url")]
+    public string? GifUrl { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasGif => !string.IsNullOrWhiteSpace(GifUrl);
+
     [Column("created_by")]
     public string? CreatedBy { get; set; }
 
