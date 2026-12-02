@@ -5,6 +5,7 @@ namespace Client_App;
 public partial class EquipmentModificationsPage : ContentPage
 {
     private long? _editingModificationId;
+    private bool _isAdmin;
     public EquipmentModificationsPage()
     {
         InitializeComponent();
@@ -23,6 +24,14 @@ public partial class EquipmentModificationsPage : ContentPage
         try
         {
             var modifications = await MauiProgram.BusinessLogic.GetEquipmentModificationsAsync();
+            _isAdmin = await MauiProgram.Supabase.IsCurrentUserAdminAsync();
+            LockedSwitch.IsEnabled = _isAdmin;
+
+            foreach (var modification in modifications)
+            {
+                modification.CanEditOrDelete = !modification.Locked || _isAdmin;
+            }
+
             ModificationsCollection.ItemsSource = modifications
                 .OrderBy(modification => modification.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
@@ -47,15 +56,16 @@ public partial class EquipmentModificationsPage : ContentPage
         var steps = ModificationStepsEntry.Text ?? "";
 
         EquipmentModificationError result;
+        bool locked = _isAdmin && LockedSwitch.IsToggled;
 
         if (_editingModificationId.HasValue)
         {
             result = await MauiProgram.BusinessLogic.UpdateEquipmentModificationAsync(
-                _editingModificationId.Value, activity, name, description, image, steps);
+                _editingModificationId.Value, activity, name, description, image, steps, locked);
         }
         else
         {
-            result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps);
+            result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps, locked);
         }
 
         if(result != EquipmentModificationError.NoError)
@@ -74,7 +84,7 @@ public partial class EquipmentModificationsPage : ContentPage
         var button = sender as Button;
         var modification = button?.CommandParameter as EquipmentModification;
 
-        if (modification == null)
+        if (modification == null || !modification.CanEditOrDelete)
         {
             return;
         }
@@ -126,6 +136,8 @@ public partial class EquipmentModificationsPage : ContentPage
         DescriptionEntry.Text = modification.Description;
         ImageEntry.Text = modification.Image;
         ModificationStepsEntry.Text = modification.Steps;
+        LockedSwitch.IsToggled = modification.Locked;
+
 
         OpenEditorToggle.IsChecked = true;
     }
@@ -135,6 +147,7 @@ public partial class EquipmentModificationsPage : ContentPage
         if (!e.Value)
         {
             _editingModificationId = null;
+            LockedSwitch.IsToggled = false;
             OnClearClicked(sender, e);
         }
     }

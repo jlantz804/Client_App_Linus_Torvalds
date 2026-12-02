@@ -65,10 +65,25 @@
                             Padding="18"
                             StrokeShape="RoundRectangle 18">
                         <VerticalStackLayout Spacing="6">
-                            <Label Text="{Binding Name}"
-                                   FontSize="19"
-                                   FontAttributes="Bold"
-                                   TextColor="#18352B" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Name}"
+                                       FontSize="19"
+                                       FontAttributes="Bold"
+                                       TextColor="#18352B" />
+                                <Image Grid.Column="1"
+                                       Source="unlock.png"
+                                       HeightRequest="24"
+                                       WidthRequest="24"
+                                       HorizontalOptions="End">
+                                    <Image.Triggers>
+                                        <DataTrigger TargetType="Image"
+                                                     Binding="{Binding Locked}"
+                                                     Value="True">
+                                            <Setter Property="Source" Value="lock.png" />
+                                        </DataTrigger>
+                                    </Image.Triggers>
+                                </Image>
+                            </Grid>
                             <Label Text="{Binding Description}" TextColor="#46574E" />
                             <Label Text="{Binding Steps}" TextColor="#46574E" />
 
@@ -78,13 +93,15 @@
                                         CommandParameter="{Binding .}"
                                         BackgroundColor="#F1F5F2"
                                         TextColor="#216A50"
-                                        CornerRadius="10" />
+                                        CornerRadius="10" 
+                                        IsEnabled="{Binding CanEditOrDelete}"/>
                                 <Button Text="Delete"
                                         Clicked="OnDeleteClicked"
                                         CommandParameter="{Binding .}"
                                         BackgroundColor="#FFF0ED"
                                         TextColor="#A64232"
-                                        CornerRadius="10" />
+                                        CornerRadius="10" 
+                                        IsEnabled="{Binding CanEditOrDelete}"/>
                             </HorizontalStackLayout>
                         </VerticalStackLayout>
                     </Border>
@@ -149,7 +166,16 @@
                                 MinimumHeightRequest="90"
                                 TextColor="#18352B"
                                 PlaceholderColor="#718078" />
-
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Lock this equipment modification"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   TextColor="#46574E"
+                                   VerticalOptions="Center" />
+                            <Switch x:Name="LockedSwitch"
+                                    Grid.Column="1"
+                                    IsEnabled="False" />
+                        </Grid>
                         <Button x:Name="ClearButton"
                                 Text="Clear all entries"
                                 Clicked="OnClearClicked"
