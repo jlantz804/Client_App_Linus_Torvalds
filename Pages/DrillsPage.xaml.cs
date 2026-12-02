@@ -2,12 +2,23 @@ using Client_App.Models;
 
 namespace Client_App;
 
+[QueryProperty(nameof(SchoolLevel), "schoolLevel")]
 public partial class DrillsPage : ContentPage
 {
+    private readonly SupabaseService _supabase;
     private Drill? _editing;
+    private HashSet<long> _activityIds = [];
+    private string _schoolCode = string.Empty;
 
-    public DrillsPage()
+    public string SchoolLevel
     {
+        get => _schoolCode;
+        set => _schoolCode = value ?? string.Empty;
+    }
+
+    public DrillsPage(SupabaseService supabase)
+    {
+        _supabase = supabase;
         InitializeComponent();
         BindingContext = MauiProgram.BusinessLogic;
         EnsureOneStep();
@@ -17,32 +28,117 @@ public partial class DrillsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        await _supabase.InitializeAsync();
         await MauiProgram.BusinessLogic.InitializeDrillsAsync();
+        var categories = await MauiProgram.BusinessLogic.GetActivityCategoriesAsync(_schoolCode);
+        _activityIds = [];
+        foreach (var category in categories)
+        {
+            var activities = await MauiProgram.BusinessLogic.GetActivitiesByCategoryAsync(category.Id);
+            foreach (var activity in activities)
+            {
+                _activityIds.Add(activity.Id);
+            }
+        }
+        var displaySchoolLevel = _schoolCode switch
+        {
+            "elementary" => "Elementary School",
+            "middle" => "Middle School",
+            "high" => "High School",
+            _ => _schoolCode
+        };
+        foreach (var drill in MauiProgram.BusinessLogic.Drills)
+        {
+            drill.SchoolLevel = drill.ActivityId is long activityId
+                && _activityIds.Contains(activityId)
+                    ? displaySchoolLevel
+                    : string.Empty;
+        }
+        await LoadCreatorNamesAsync();
+        RefreshDrills(SearchEntry.Text);
         UpdateCount();
+    }
+
+    private async Task LoadCreatorNamesAsync()
+    {
+        try
+        {
+            var profiles = (await _supabase.Client.From<UserProfile>().Get()).Models;
+            var namesByUserId = profiles
+                .Where(profile => !string.IsNullOrWhiteSpace(profile.Uid))
+                .GroupBy(profile => profile.Uid.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(profile => profile.Name?.Trim())
+                        .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) ?? string.Empty,
+                    StringComparer.OrdinalIgnoreCase);
+
+            foreach (var drill in MauiProgram.BusinessLogic.Drills)
+            {
+                var createdBy = drill.CreatedBy?.Trim();
+                drill.CreatorName = !string.IsNullOrWhiteSpace(createdBy)
+                    && namesByUserId.TryGetValue(createdBy, out var creatorName)
+                    && !string.IsNullOrWhiteSpace(creatorName)
+                    ? creatorName
+                    : "Unknown teacher";
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Unable to load drill creator profiles: {ex}");
+            foreach (var drill in MauiProgram.BusinessLogic.Drills)
+            {
+                // Keep any creator name already resolved instead of overwriting it on a
+                // transient profile lookup failure.
+                if (string.IsNullOrWhiteSpace(drill.CreatorName))
+                {
+                    drill.CreatorName = "Unknown teacher";
+                }
+            }
+        }
+
+        // Rebind after updating the display-only property so the labels pick up the names.
+        RefreshDrills(SearchEntry.Text);
     }
 
     // ---------- Header / list ----------
 
     private void UpdateCount()
     {
-        PlanCountLabel.Text = $"{MauiProgram.BusinessLogic.Drills.Count()} drills available";
+        var count = MauiProgram.BusinessLogic.Drills.Count(drill =>
+            drill.ActivityId is long activityId
+            && _activityIds.Contains(activityId));
+        PlanCountLabel.Text = $"{count} drills available";
     }
 
     private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
-        var q = e.NewTextValue?.Trim();
+        RefreshDrills(e.NewTextValue);
+    }
 
-        if (string.IsNullOrEmpty(q))
+    private void RefreshDrills(string? searchText)
+    {
+        var q = searchText?.Trim();
+        var displaySchoolLevel = _schoolCode switch
         {
-            // Back to the live binding so adds/deletes show up immediately
-            DrillsCollection.ItemsSource = null;
-            DrillsCollection.SetBinding(ItemsView.ItemsSourceProperty, "Drills");
-            return;
+            "elementary" => "Elementary School",
+            "middle" => "Middle School",
+            "high" => "High School",
+            _ => _schoolCode
+        };
+
+        var schoolDrills = MauiProgram.BusinessLogic.Drills
+            .Where(drill => drill.ActivityId is long activityId
+                && _activityIds.Contains(activityId))
+            .ToList();
+        foreach (var drill in schoolDrills)
+        {
+            drill.SchoolLevel = displaySchoolLevel;
         }
 
-        DrillsCollection.RemoveBinding(ItemsView.ItemsSourceProperty);
-        DrillsCollection.ItemsSource = MauiProgram.BusinessLogic.Drills
+        DrillsCollection.ItemsSource = schoolDrills
             .Where(d =>
+                string.IsNullOrEmpty(q) ||
                 d.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 d.ActivityName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 d.Description.Contains(q, StringComparison.OrdinalIgnoreCase) ||
@@ -93,6 +189,11 @@ public partial class DrillsPage : ContentPage
         EditorOverlay.IsVisible = false;
     }
 
+    // ---------- Open / Close Media Info -------
+
+    private void OnMediaInfoClicked(object? sender, EventArgs e) => MediaInfoOverlay.IsVisible = true;
+    private void OnCloseMediaInfoClicked(object? sender, EventArgs e) => MediaInfoOverlay.IsVisible = false;
+
     // ---------- Save / delete ----------
 
     private async void OnSaveClicked(object? sender, EventArgs e)
@@ -107,8 +208,12 @@ public partial class DrillsPage : ContentPage
                 .Select(s => s.Text)
                 .Where(t => !string.IsNullOrWhiteSpace(t))
                 .ToList();
-        // Change once login is working
-        string currentUser = "Developer";
+        var currentUser = _supabase.CurrentUserId;
+        if (string.IsNullOrWhiteSpace(currentUser))
+        {
+            await DisplayAlertAsync("Sign in required", "Sign in before saving drills.", "OK");
+            return;
+        }
 
         DrillError result = _editing is null
             ? await MauiProgram.BusinessLogic.AddDrill(
@@ -122,13 +227,21 @@ public partial class DrillsPage : ContentPage
 
         if (result != DrillError.NoError)
         {
-            await DisplayAlertAsync("Oops something went wrong", result.ToString(), "OK");
+            string message = result switch
+            {
+                DrillError.InvalidImageLink or DrillError.InvalidVideoLink =>
+                    "That's a folder link. Open the file, then share it and copy its link. See ⓘ for more info",
+                _ => result.ToString()
+            };
+
+            await DisplayAlertAsync("Oops something went wrong", message, "OK");
             return;
         }
 
         _editing = null;
         EditorOverlay.IsVisible = false;
         ClearForm();
+        await LoadCreatorNamesAsync();
         UpdateCount();
     }
 
@@ -142,8 +255,12 @@ public partial class DrillsPage : ContentPage
         if (!confirm) {
             return;
         }
-        // Change once login is working
-        string currentUser = "Developer";
+        var currentUser = _supabase.CurrentUserId;
+        if (string.IsNullOrWhiteSpace(currentUser))
+        {
+            await DisplayAlertAsync("Sign in required", "Sign in before deleting drills.", "OK");
+            return;
+        }
 
         DrillError result = await MauiProgram.BusinessLogic.DeleteDrill(drill, currentUser);
         if (result != DrillError.NoError)
