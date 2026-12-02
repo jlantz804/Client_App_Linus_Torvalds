@@ -8,6 +8,8 @@ public enum DrillError
     DescriptionTooShort,
     StepsEmpty,
     BlankStep,
+    InvalidImageLink,
+    InvalidVideoLink,
     PermissionDenied,
     DBAdditionError,
     DBEditError,

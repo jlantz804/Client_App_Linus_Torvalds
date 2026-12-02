@@ -51,6 +51,8 @@ public class BusinessLogic
 
     public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
     {
+        image = NormalizeDriveUrl(image, isVideo: false);
+        video = NormalizeDriveUrl(video, isVideo: true);
         DrillError fieldsValid = FieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
@@ -64,6 +66,8 @@ public class BusinessLogic
 
     public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String currentUser)
     {
+        image = NormalizeDriveUrl(image, isVideo: false);
+        video = NormalizeDriveUrl(video, isVideo: true);
         // Change once login is working
         if (drillToEdit.Locked && currentUser != drillToEdit.CreatedBy || drillToEdit.Locked != locked && currentUser != drillToEdit.CreatedBy)
         {
@@ -91,6 +95,30 @@ public class BusinessLogic
         return await Database.DeleteDrill(drillToDelete);
     }
 
+    public static string NormalizeDriveUrl(string? url, bool isVideo)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return string.Empty;
+        url = url.Trim();
+
+        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase))
+            return url; // not Drive, leave it alone
+
+        // Matches /file/d/FILE_ID/..., open?id=FILE_ID and uc?id=FILE_ID
+        var match = System.Text.RegularExpressions.Regex.Match(
+            url, @"(?:/file/d/|[?&]id=)([A-Za-z0-9_-]{10,})");
+
+        if (!match.Success)
+            return url; // e.g. a folder link, validation will reject it
+
+        var id = match.Groups[1].Value;
+        var mode = isVideo ? "download" : "view";
+        return $"https://drive.google.com/uc?export={mode}&id={id}";
+    }
+
+    public static bool IsDriveFolderLink(string? url) =>
+        url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
+        url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
+    
     private DrillError FieldsValid(string name, string description, string image, string video, List<string> steps)
     {
         if (name.Length == 0)
@@ -100,6 +128,12 @@ public class BusinessLogic
         else if (description.Length == 0)
         {
             return DrillError.DescriptionTooShort;
+        }
+        else if (IsDriveFolderLink(image)) {
+            return DrillError.InvalidImageLink;
+        }
+        else if (IsDriveFolderLink(video)) {
+            return DrillError.InvalidVideoLink;
         }
         else if (steps.Count == 0)
         {

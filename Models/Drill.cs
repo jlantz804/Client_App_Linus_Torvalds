@@ -64,8 +64,12 @@ public sealed class Drill : BaseModel
     [JsonPropertyName("steps")]
     public List<string> Steps { get; set; } = [];
 
+    [Column("created_by")]
     [JsonPropertyName("created_by")]
     public string CreatedBy { get; set; } = string.Empty;
+    
+    [JsonIgnore]
+    public string CreatorName { get; set; } = "Unknown teacher";
 
     [JsonPropertyName("locked")]
     public Boolean Locked { get; set; } = false;
