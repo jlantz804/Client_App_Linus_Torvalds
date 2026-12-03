@@ -2,6 +2,14 @@
 - **Added an EquipmentActivitiesPage (Alex)** This page was requested by the client. He requested there be a screen for an activity seleciton before seeing all available equipment modifications. This way you see all equipment modifications for a given activity, instead of all at once. This has database access, and lists the activities alphabetically. 🙂🙂🙂
 - **Implemented Lock functionality on Equipment modifications (Alex)** Implemented lock functionality on equipment modifications. This makes it so an admin can lock equipment modifcations, meaning only an admin can edit or delete the equipment modification. This equipment modification can only be edited or deleted by a non admin user once it has been unlocked by an admin. 🙂🙂
 - **Implemented Row Level Security to equipment_modifications table in Supabase (Alex)** Made sure that signed-in users can view all equipment modifications and that only admins can edit or delete locked ones. 🙂
+- **Added checkboxes to allow users to select multiple school levels when creating a new activity. (Rishi)**🙂🙂🙂
+- **Added an Elementary category dropdown for Object Control Skills and Locomotor Movements.(Rishi)**🙂🙂🙂
+- **Updated the Activities business logic to support saving activities across multiple school levels.(Rishi)**🙂🙂🙂
+- **Added input validation to ensure an activity name and at least one school level are selected.(Rishi)**🙂🙂
+- **Maintained alphabetical sorting (A–Z) and the existing Activities screen layout (Rishi)**🙂🙂
+- **Preserved Supabase integration and existing Add/Delete functionality.(Rishi)**🙂🙂
+- **Updated Lesson Plans to retrieve activities directly from Supabase instead of hard-coded lists. (Rishi)**🙂🙂🙂
+- **Added activity-list refreshing so newly created activities can appear when creating lesson plans. (Rishi)**🙂🙂🙂
 ### Sprint 3 — UI Improvements and Feature Integration (November 2026)
 
 - **Activities screen redesign (Rishikesh):** Updated the Activities workspace to follow the Lesson Plans visual style, including a consistent green-and-white theme, rounded cards, a search field, and a custom **New Activity** editor. This makes the screens easier to recognize and use together. 🙂
