@@ -6,6 +6,10 @@
 - **Added image and animated GIF attachments to lesson plans (Joey):** Teachers can select or capture photos, choose GIFs, upload media to Supabase Storage, preview it on lesson plans, and replace or remove existing attachments. 🙂🙂🙂
 - **Improved lesson media and sign-in error handling (Joey):** Added file validation and cleanup for uploaded media, and replaced raw sign-in and account-creation exception details with generic user-facing errors. 🙂🙂
 - **Added an application security review (Joey):** Documented static security findings and release verification guidance in `security.md`. 🙂
+- **Added image, GIF, and video support to drills (Gavin):** Added media options so drills can include visual and video materials. 🙂🙂🙂
+- **Fixed drill creator attribution (Gavin):** Made the creator information display correctly for drills. 🙂🙂
+- **Added school-level filtering for drills (Gavin):** Selecting a school level now limits the list to drills for that level. 🙂🙂
+- **Started activity subcategory support (Gavin):** Added the initial subcategory model and Supabase table as a foundation for 
 - **Added checkboxes to allow users to select multiple school levels when creating a new activity. (Rishi)**🙂🙂🙂
 - **Added an Elementary category dropdown for Object Control Skills and Locomotor Movements.(Rishi)**🙂🙂🙂
 - **Updated the Activities business logic to support saving activities across multiple school levels.(Rishi)**🙂🙂🙂
