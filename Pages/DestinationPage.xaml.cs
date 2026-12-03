@@ -87,7 +87,7 @@ public partial class DestinationPage : ContentPage
     // For EquipmentModifications ALEX
     private async void OnEquipmentClicked(object? sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync(nameof(EquipmentModificationsPage));
+        await Shell.Current.GoToAsync(nameof(EquipmentActivitiesPage));
     }
 
     // For DrillsPage - Gavin
