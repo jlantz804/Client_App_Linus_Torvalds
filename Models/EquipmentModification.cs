@@ -23,4 +23,10 @@ public sealed class EquipmentModification : BaseModel
 
     [Column("steps")]
     public string Steps { get; set; } = "";
+
+    [Column("locked")]
+    public bool Locked { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CanEditOrDelete { get; set; }
 }

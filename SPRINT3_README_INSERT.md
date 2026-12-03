@@ -1,3 +1,7 @@
+### Sprint 4 - More desired functionality (December 2, 2026)
+- **Added an EquipmentActivitiesPage (Alex)** This page was requested by the client. He requested there be a screen for an activity seleciton before seeing all available equipment modifications. This way you see all equipment modifications for a given activity, instead of all at once. This has database access, and lists the activities alphabetically. 🙂🙂🙂
+- **Implemented Lock functionality on Equipment modifications (Alex)** Implemented lock functionality on equipment modifications. This makes it so an admin can lock equipment modifcations, meaning only an admin can edit or delete the equipment modification. This equipment modification can only be edited or deleted by a non admin user once it has been unlocked by an admin. 🙂🙂
+- **Implemented Row Level Security to equipment_modifications table in Supabase (Alex)** Made sure that signed-in users can view all equipment modifications and that only admins can edit or delete locked ones. 🙂
 ### Sprint 3 — UI Improvements and Feature Integration (November 2026)
 
 - **Activities screen redesign (Rishikesh):** Updated the Activities workspace to follow the Lesson Plans visual style, including a consistent green-and-white theme, rounded cards, a search field, and a custom **New Activity** editor. This makes the screens easier to recognize and use together. 🙂
@@ -7,7 +11,9 @@
 - **Better separation of responsibilities:** The Activities implementation uses `BusinessLogic`, `IDatabase`, `Database`, and `ErrorReporting` instead of keeping database operations directly in the page. This makes the code easier to maintain and debug. 🙂
 - **Other feature screens:** The project contains Drills and Equipment Modifications pages. The Drills UI includes search, editing, steps, and delete controls; the Equipment Modifications UI includes activity selection and an entry form. These features still require team-level testing.
 - **Consistent coding practices:** Added the team's `coding_standards.md` and `.editorconfig` files to document coding conventions and support C# formatting checks.
-
+- **Switched UI design of EquipmentModifications page to match the Lesson Plans UI design (Alex)** This was requested by the client as he really liked that design and wanted all the pages to be more uniform 🙂🙂 
+- **Implemented 3 new methods applicable to the equipment modifications page(Alex)** These were GetEquipmentModificationAsync(), DeleteEquipmentModificationsAsync(),and UpdateEquipmentModificationsAsync(). I also added the required buttons needed to perform these operations on the page, with functionality. 🙂🙂🙂
+- **Fixed minor UI bugs with the Equipment Modifications page (Alex)** Some of the text in certain elements either looked a little off or was fitting properly. 🙂🙂
 **Sprint 3 verification:** Confirm the alphabetical-sort and optional back-button cleanup changes are committed. Run an Android build and test Activities, Drills, Equipment, and Lesson Plans before treating the sprint as complete.
 
 - **Teacher sign-in and account creation (Joey):** Added Supabase email-and-password sign-in and teacher account creation, with name and password validation and email confirmation handling.
