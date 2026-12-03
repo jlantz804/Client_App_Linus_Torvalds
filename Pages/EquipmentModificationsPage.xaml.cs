@@ -2,9 +2,12 @@ using Client_App.Models;
 
 namespace Client_App;
 
+[QueryProperty(nameof(SelectedActivity), "activity")]
 public partial class EquipmentModificationsPage : ContentPage
 {
+    public ActivityItem? SelectedActivity { get; set; }
     private long? _editingModificationId;
+    private bool _isAdmin;
     public EquipmentModificationsPage()
     {
         InitializeComponent();
@@ -14,23 +17,48 @@ public partial class EquipmentModificationsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+
+        Title = SelectedActivity?.Name ?? "New Equipment Modification";
+        ModificationsCollection.IsVisible = SelectedActivity is not null;
+
         await MauiProgram.BusinessLogic.InitializeDrillsAsync();
         await LoadModificationsAsync();
+
+        if (SelectedActivity is null)
+        {
+           OpenEditorToggle.IsChecked = true;
+        }
     }
 
     private async Task LoadModificationsAsync()
     {
         try
         {
+            _isAdmin = await MauiProgram.Supabase.IsCurrentUserAdminAsync();
+            LockedSwitch.IsEnabled = _isAdmin;
+
+            if (SelectedActivity is not ActivityItem activity)
+            {
+                return;
+            }
+
             var modifications = await MauiProgram.BusinessLogic.GetEquipmentModificationsAsync();
-            ModificationsCollection.ItemsSource = modifications
+            var activityModifications = modifications
+                .Where(modification => modification.ActivityId == activity.Id)
                 .OrderBy(modification => modification.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
+
+            foreach (var modification in activityModifications)
+            {
+                modification.CanEditOrDelete = !modification.Locked || _isAdmin;
+            }
+
+            ModificationsCollection.ItemsSource = activityModifications;
         }
-        catch (Exception exception)
-        {
-            await DisplayAlertAsync("Could not load modifications", exception.Message, "OK");
-        }
+    catch (Exception exception)
+    {
+        await DisplayAlertAsync("Could not load modifications", exception.Message, "OK");
+    }
     }
 
     private async void OnSaveClicked(object? sender, EventArgs e)
@@ -47,20 +75,26 @@ public partial class EquipmentModificationsPage : ContentPage
         var steps = ModificationStepsEntry.Text ?? "";
 
         EquipmentModificationError result;
+        bool locked = _isAdmin && LockedSwitch.IsToggled;
 
         if (_editingModificationId.HasValue)
         {
             result = await MauiProgram.BusinessLogic.UpdateEquipmentModificationAsync(
-                _editingModificationId.Value, activity, name, description, image, steps);
+                _editingModificationId.Value, activity, name, description, image, steps, locked);
         }
         else
         {
-            result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps);
+            result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps, locked);
         }
 
         if(result != EquipmentModificationError.NoError)
         {
             await DisplayAlertAsync("Save failed", "Could not save the equipment modification.", "OK");
+            return;
+        }
+        if (SelectedActivity is null)
+        {
+            await Shell.Current.GoToAsync("..");
             return;
         }
 
@@ -74,7 +108,7 @@ public partial class EquipmentModificationsPage : ContentPage
         var button = sender as Button;
         var modification = button?.CommandParameter as EquipmentModification;
 
-        if (modification == null)
+        if (modification == null || !modification.CanEditOrDelete)
         {
             return;
         }
@@ -126,17 +160,43 @@ public partial class EquipmentModificationsPage : ContentPage
         DescriptionEntry.Text = modification.Description;
         ImageEntry.Text = modification.Image;
         ModificationStepsEntry.Text = modification.Steps;
+        LockedSwitch.IsToggled = modification.Locked;
+
 
         OpenEditorToggle.IsChecked = true;
     }
 
-    private void OnEditorCheckedChanged(object? sender, CheckedChangedEventArgs e)
+    private async void OnEditorCheckedChanged(object? sender, CheckedChangedEventArgs e)
     {
         if (!e.Value)
         {
+            if (SelectedActivity == null)
+            {
+                await Shell.Current.GoToAsync("..");
+                return;
+            }
+
             _editingModificationId = null;
+            LockedSwitch.IsToggled = false;
             OnClearClicked(sender, e);
+            return;
         }
+        if (_editingModificationId != null || SelectedActivity == null)
+        {
+            return;
+        }
+
+        ActivityPicker.SelectedItem = null;
+
+        foreach (var activity in MauiProgram.BusinessLogic.Activities)
+        {
+            if (activity.Id == SelectedActivity.Id)
+            {
+                ActivityPicker.SelectedItem = activity;
+                break;
+            }
+        }
+
     }
 
 

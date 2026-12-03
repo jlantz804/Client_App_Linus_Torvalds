@@ -154,7 +154,7 @@ public class BusinessLogic
 
     // Alex Equipment modification methods
     public async Task<EquipmentModificationError> AddEquipmentModification(ActivityItem activity,
-    string name, string description, string image, string steps)
+    string name, string description, string image, string steps, bool locked)
     {
         EquipmentModification modification = new EquipmentModification();
 
@@ -163,6 +163,7 @@ public class BusinessLogic
         modification.Description = description;
         modification.Image = image;
         modification.Steps = steps;
+        modification.Locked = locked;
 
         return await Database.InsertEquipmentModification(modification);
     }
@@ -178,7 +179,7 @@ public class BusinessLogic
     }
 
     public Task<EquipmentModificationError> UpdateEquipmentModificationAsync(long id, ActivityItem activity,
-    string name, string description, string image, string steps)
+    string name, string description, string image, string steps, bool locked)
     {
         EquipmentModification modification = new EquipmentModification();
 
@@ -188,6 +189,7 @@ public class BusinessLogic
         modification.Description = description;
         modification.Image = image;
         modification.Steps = steps;
+        modification.Locked = locked;
 
         return Database.UpdateEquipmentModificationAsync(modification);
     }
