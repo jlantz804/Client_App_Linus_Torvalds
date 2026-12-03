@@ -2,6 +2,9 @@
 - **Added an EquipmentActivitiesPage (Alex)** This page was requested by the client. He requested there be a screen for an activity seleciton before seeing all available equipment modifications. This way you see all equipment modifications for a given activity, instead of all at once. This has database access, and lists the activities alphabetically. 🙂🙂🙂
 - **Implemented Lock functionality on Equipment modifications (Alex)** Implemented lock functionality on equipment modifications. This makes it so an admin can lock equipment modifcations, meaning only an admin can edit or delete the equipment modification. This equipment modification can only be edited or deleted by a non admin user once it has been unlocked by an admin. 🙂🙂
 - **Implemented Row Level Security to equipment_modifications table in Supabase (Alex)** Made sure that signed-in users can view all equipment modifications and that only admins can edit or delete locked ones. 🙂
+- **Added image and animated GIF attachments to lesson plans (Joey):** Teachers can select or capture photos, choose GIFs, upload media to Supabase Storage, preview it on lesson plans, and replace or remove existing attachments. 🙂🙂🙂
+- **Improved lesson media and sign-in error handling (Joey):** Added file validation and cleanup for uploaded media, and replaced raw sign-in and account-creation exception details with generic user-facing errors. 🙂🙂
+- **Added an application security review (Joey):** Documented static security findings and release verification guidance in `security.md`. 🙂
 ### Sprint 3 — UI Improvements and Feature Integration (November 2026)
 
 - **Activities screen redesign (Rishikesh):** Updated the Activities workspace to follow the Lesson Plans visual style, including a consistent green-and-white theme, rounded cards, a search field, and a custom **New Activity** editor. This makes the screens easier to recognize and use together. 🙂
