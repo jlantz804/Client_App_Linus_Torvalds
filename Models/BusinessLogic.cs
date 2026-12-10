@@ -26,13 +26,16 @@ public class BusinessLogic
 {
     private IDatabase Database { get; set; }
 
+    // Gets Drills ObservableCollection from Database.cs
     public ObservableCollection<Drill> Drills
     {
         get { return Database.Drills; }
     }
 
+    // Creates Steps ObservableCollection for storing the steps of a Drill
     public ObservableCollection<StepItem> Steps { get; } = new();
 
+    // Gets Activities ObservableCollection from Database.cs
     public ObservableCollection<ActivityItem> Activities
     {
         get { return Database.Activities; }
@@ -44,11 +47,14 @@ public class BusinessLogic
         _ = InitializeDrillsAsync();
     }
 
+    // Populates the ObservableCollection of Drills with every one from the database
     public async Task InitializeDrillsAsync()
     {
         await Database.SelectAllDrills();
     }
 
+    /* Calls InsertDrill in Database but also validates the values input when creating
+    a drill and checks the link entered for an image or video */
     public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
@@ -64,11 +70,13 @@ public class BusinessLogic
         }
     }
 
+    /* Calls UpdateDrill in Database but also validates the values input/changed when
+    editing a drill and checks the link entered for an image and video and validates
+    that the user can edit a drill based on their access */
     public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String currentUser)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
-        // Change once login is working
         if (drillToEdit.Locked && currentUser != drillToEdit.CreatedBy || drillToEdit.Locked != locked && currentUser != drillToEdit.CreatedBy)
         {
             return DrillError.PermissionDenied;
@@ -85,6 +93,8 @@ public class BusinessLogic
         }
     }
 
+    /* Calls DeleteDrill in Database and validates that the user can delete a drill
+    based on their access or if they created the locked drill */
     public async Task<DrillError> DeleteDrill(Drill drillToDelete, String currentUser)
     {
         // Change once login is working
@@ -95,6 +105,10 @@ public class BusinessLogic
         return await Database.DeleteDrill(drillToDelete);
     }
 
+    /* Checks the URL of an image or video so that it will be shown correctly
+    when viewing a drill on the student side and converts a shared Google Drive
+    link so that it is easier for teachers to embed a image/gif/video straight
+    from their Google Drive Folder which most teachers use */
     public static string NormalizeDriveUrl(string? url, bool isVideo)
     {
         if (string.IsNullOrWhiteSpace(url)) return string.Empty;
@@ -112,13 +126,18 @@ public class BusinessLogic
 
         var id = match.Groups[1].Value;
         var mode = isVideo ? "download" : "view";
+        // converts Google Drive non-folder link to compatible link
         return $"https://drive.google.com/uc?export={mode}&id={id}";
     }
 
+    /* Checks if a link input is a folder link from google rather than a
+    non-folder link that can be viewed used in FieldsValid for error checking */
     public static bool IsDriveFolderLink(string? url) =>
         url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
         url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
     
+    /* Checks all the values for a drill to make sure that they are valid and returns an
+    DrillError related to the error */
     private DrillError FieldsValid(string name, string description, string image, string video, List<string> steps)
     {
         if (name.Length == 0)
