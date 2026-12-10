@@ -13,9 +13,12 @@ public partial class Database : IDatabase
     private static readonly string _url = "https://dsczwqvcbapcnparudmg.supabase.co";
     private static readonly string _key = "sb_publishable_pyIuG5PYJ7M-wle-Al6pWg_Zk2UzhNn";
     private readonly Supabase.Client _client;
+    private readonly Supabase.Client _readOnlyClient;
     private readonly SupabaseService? _supabaseService;
     private readonly SemaphoreSlim _initializationLock = new(1, 1);
+    private readonly SemaphoreSlim _readOnlyInitializationLock = new(1, 1);
     private bool _initialized;
+    private bool _readOnlyInitialized;
     public ObservableCollection<Drill> Drills { get; private set; } = new();
     public ObservableCollection<ActivityItem> Activities { get; private set; } = new();
     public ObservableCollection<ActivityItemSubcategory> Subcategories {get; private set; } = new();
@@ -23,12 +26,14 @@ public partial class Database : IDatabase
     public Database()
     {
         _client = new Supabase.Client(_url, _key);
+        _readOnlyClient = new Supabase.Client(_url, _key);
     }
 
     public Database(SupabaseService supabaseService)
     {
         _supabaseService = supabaseService;
         _client = supabaseService.Client;
+        _readOnlyClient = new Supabase.Client(_url, _key);
     }
 
     private async Task InitializeClientAsync()
@@ -57,6 +62,23 @@ public partial class Database : IDatabase
         finally
         {
             _initializationLock.Release();
+        }
+    }
+
+    private async Task InitializeReadOnlyClientAsync()
+    {
+        await _readOnlyInitializationLock.WaitAsync();
+        try
+        {
+            if (!_readOnlyInitialized)
+            {
+                await _readOnlyClient.InitializeAsync();
+                _readOnlyInitialized = true;
+            }
+        }
+        finally
+        {
+            _readOnlyInitializationLock.Release();
         }
     }
 
@@ -231,14 +253,14 @@ public partial class Database : IDatabase
 
     public async Task<IReadOnlyList<LessonPlan>> GetLessonPlansAsync()
     {
-        await InitializeClientAsync();
+        await InitializeReadOnlyClientAsync();
         // Fetch in bounded batches to stay within Supabase/PostgREST response limits.
         const int pageSize = 1000;
         var plans = new List<LessonPlan>();
 
         for (var offset = 0; ; offset += pageSize)
         {
-            var response = await _client.From<LessonPlan>()
+            var response = await _readOnlyClient.From<LessonPlan>()
                 .Range(offset, offset + pageSize - 1)
                 .Get();
 
@@ -255,19 +277,19 @@ public partial class Database : IDatabase
     public async Task AddLessonPlanAsync(LessonPlan plan)
     {
         await InitializeClientAsync();
-        await _client.From<LessonPlan>().Insert(plan);
+        await _client.From<LessonPlan>().Insert(plan); // Insert the new lesson plan into the Supabase table
     }
 
     public async Task UpdateLessonPlanAsync(LessonPlan plan)
     {
         await InitializeClientAsync();
-        await _client.From<LessonPlan>().Update(plan);
+        await _client.From<LessonPlan>().Update(plan); // Update the existing lesson plan in the Supabase table
     }
 
     public async Task DeleteLessonPlanAsync(LessonPlan plan)
     {
         await InitializeClientAsync();
-        await _client.From<LessonPlan>().Delete(plan);
+        await _client.From<LessonPlan>().Delete(plan); // Delete the specified lesson plan from the Supabase table
     }
 
     //Alex Method for EquipmentModification
@@ -345,8 +367,7 @@ public partial class Database : IDatabase
 
     // Work Week: The following methods implement Rishi's Teacher Activities requests.
     // Rishi: Supabase activities queries. Other database methods are unchanged.
-    // Work Week: Reuse one HttpClient instance for activity REST calls.
-    private static readonly HttpClient ActivityHttp = new();
+    private static readonly HttpClient _activityHttp = new();
 
     // Work Week: Build a signed REST request for the activity categories and activity rows.
     private async Task<HttpRequestMessage> CreateActivityRequestAsync(HttpMethod method, string route)
@@ -376,9 +397,7 @@ public partial class Database : IDatabase
         // Work Week: Filter categories by school_level and sort them consistently.
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activity_categories?select=id,school_level,name&school_level=eq.{code}&order=id.asc");
-        // Work Week: Send the request and capture the HTTP response.
-        using var response = await ActivityHttp.SendAsync(request);
-        // Work Week: Reject unsuccessful responses before attempting JSON parsing.
+        using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
         // Work Week: Convert JSON rows into ActivityCategory models, or return an empty list.
         return JsonSerializer.Deserialize<List<ActivityCategory>>(json) ?? [];
@@ -390,9 +409,7 @@ public partial class Database : IDatabase
         // Work Week: Request the activity fields needed by the Activities screen.
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activities?select=id,category_id,name,description&category_id=eq.{categoryId}&order=id.asc");
-        // Work Week: Send the GET request to Supabase PostgREST.
-        using var response = await ActivityHttp.SendAsync(request);
-        // Work Week: Read the response body or throw a descriptive API error.
+        using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
         // Work Week: Deserialize the activity rows for the Teacher UI.
         return JsonSerializer.Deserialize<List<ActivityItem>>(json) ?? [];
@@ -412,9 +429,7 @@ public partial class Database : IDatabase
             // Work Week: Avoid downloading a full inserted record when the UI only needs success.
             request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
 
-            // Work Week: Send the insert and dispose of the HTTP response afterward.
-            using var response = await ActivityHttp.SendAsync(request);
-            // Work Week: Use the status code to determine whether Supabase accepted the insert.
+            using var response = await _activityHttp.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
                 // Work Week: Return success immediately when the server confirms the write.
@@ -467,9 +482,7 @@ public partial class Database : IDatabase
                 $"activities?id=eq.{activityId}&select=id");
             // Work Week: Enable a response payload so we can tell if a row was actually deleted.
             request.Headers.TryAddWithoutValidation("Prefer", "return=representation");
-            // Work Week: Send the authenticated DELETE request.
-            using var response = await ActivityHttp.SendAsync(request);
-            // Work Week: Check the HTTP status before trusting the returned JSON.
+            using var response = await _activityHttp.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
                 // Work Week: Read API error details when the delete request fails.
