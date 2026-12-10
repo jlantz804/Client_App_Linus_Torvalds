@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:pages="clr-namespace:AdaptedPE"
+    xmlns:student="clr-namespace:APEStudentAI.App.Views"
     Title="Client_App"
     FlyoutBehavior="Disabled">
 
@@ -21,5 +22,11 @@
             Title="School Selection"
             ContentTemplate="{DataTemplate pages:SchoolLevelPage}"
             Route="SchoolLevelPage" />
+    </FlyoutItem>
+    <!-- Student root screen. Teachers can also preview StudentHomePage as a pushed page. -->
+    <FlyoutItem Title="Student View" Route="StudentSection">
+        <ShellContent Title="Choose School"
+                      Route="StudentSchoolSelectionPage"
+                      ContentTemplate="{DataTemplate student:SchoolSelectionPage}" />
     </FlyoutItem>
 </Shell>

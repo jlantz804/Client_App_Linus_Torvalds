@@ -29,6 +29,23 @@ public static class MauiProgram
 		builder.Services.AddTransient<EquipmentModificationsPage>();
 		builder.Services.AddTransient<DrillsPage>();
 
+        // Student app services. Separate Supabase client: students use a read-only UI.
+        builder.Services.AddSingleton<APEStudentAI.Database.IActivityRepository>(_ => new APEStudentAI.Database.SupabaseActivityRepository(SupabaseSettings.ProjectUrl, SupabaseSettings.PublishableKey));
+        builder.Services.AddSingleton<APEStudentAI.BusinessLogic.IActivityService, APEStudentAI.BusinessLogic.ActivityService>();
+        builder.Services.AddTransient<APEStudentAI.App.ViewModels.ActivitiesViewModel>();
+        builder.Services.AddTransient<APEStudentAI.App.ViewModels.ActivityDetailViewModel>();
+        builder.Services.AddTransient<APEStudentAI.App.StudentHomePage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.SchoolSelectionPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.Sprint1CatalogPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.ActivitiesPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.ActivityDetailPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.DrillCategoriesPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.DrillsPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.DrillDetailsPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.EquipmentModifications>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.EquipmentModificationSelectionPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.EquipmentDetails>();
+
 
 #if DEBUG
         builder.Logging.AddDebug();
