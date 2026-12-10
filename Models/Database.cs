@@ -60,7 +60,8 @@ public partial class Database : IDatabase
         }
     }
 
-    // Database Drills functions - Gavin
+    /* Selects all the Drills from Supabase and populates the ObservableCollection
+    with Drills that are created from Supabase */
     public async Task SelectAllDrills()
     {
         try
@@ -73,8 +74,13 @@ public partial class Database : IDatabase
 
             var activityNames = activities.ToDictionary(a => a.Id, a => a.Name);
             var subcatNames = subcategories.ToDictionary(s => s.Id, s => s.Name);
+            var activities = (await _client.From<ActivityItem>().Get()).Models; // gets all activities from DB
+            var drills = (await _client.From<Drill>().Get()).Models; // gets all drills from DB
+
+            var names = activities.ToDictionary(a => a.Id, a => a.Name); // uses Dictionary to get relating activity name from id
 
             Activities.Clear();
+            // populates an ObservableCollection with all Activities
             foreach (var a in activities) {
                 Activities.Add(a);
             }
@@ -85,6 +91,7 @@ public partial class Database : IDatabase
                 Subcategories.Add(s);
             }
 
+            // populates an ObservableCollection with all Drills and properties from other tables
             Drills.Clear();
             foreach (var drill in drills)
             {
@@ -99,6 +106,8 @@ public partial class Database : IDatabase
         }
     }
 
+    /* Inserts a Drill adds it to Supabase and also to the Observable Collection
+    and returns a DrillError */
     public async Task<DrillError> InsertDrill(Drill drillToInsert)
     {
         try
@@ -107,8 +116,9 @@ public partial class Database : IDatabase
             if (response.Models.Any())
             {
                 var addedDrill = response.Models.First();
+                // get other values that aren't input to the addedDrill
                 addedDrill.ActivityName = drillToInsert.ActivityName;
-                Drills.Add(addedDrill);
+                Drills.Add(addedDrill); // adds to ObservableCollection
             }
             else
             {
@@ -123,11 +133,15 @@ public partial class Database : IDatabase
         return DrillError.NoError;
     }
 
+    /* Updates the drillToEdit with the input from the user creates a new Drill
+    to pass into Supabase with all the changed or unchanged values as well as add
+    to the Drills ObservableCollection the updated drill */
     public async Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName,
         string drillName, string description, string? image, string? video, List<string> steps, bool locked)
     {
         try
         {
+            // created an updated new Drill with user inputs
             var updated = new Drill
             {
                 DrillId = drillToEdit.DrillId,
@@ -144,10 +158,12 @@ public partial class Database : IDatabase
             if (response.Models.Any())
             {
                 var updatedDrill = response.Models.First();
+                // gets other values that aren't user input from existing Drill
                 updatedDrill.ActivityName = activityName;
                 updatedDrill.SchoolLevel = drillToEdit.SchoolLevel;
                 updatedDrill.CreatedBy = drillToEdit.CreatedBy;
 
+                // replaces Drill in the ObservableCollection
                 var index = Drills.IndexOf(drillToEdit);
                 if (index >= 0)
                 {
@@ -169,6 +185,8 @@ public partial class Database : IDatabase
         return DrillError.NoError;
     }
 
+    /* Deletes a Drill from the Supabase database as well as the Drills
+    ObservableCollection and returns a DrillError based on if it succeeds */
     public async Task<DrillError> DeleteDrill(Drill drillToDelete)
     {
         try
