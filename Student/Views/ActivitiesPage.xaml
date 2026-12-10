@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:converters="clr-namespace:APEStudentAI.App.Converters" x:Class="APEStudentAI.App.Views.ActivitiesPage" Title="Activities">
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:ActivityImageConverter x:Key="ActivityImageConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    <ScrollView Orientation="Vertical" VerticalOptions="Fill" BackgroundColor="#F5F7FA">
+        <VerticalStackLayout Padding="20" Spacing="14" VerticalOptions="Start">
+            <VerticalStackLayout Spacing="3">
+                <Label Text="Activities" FontSize="30" FontAttributes="Bold" TextColor="#111111" />
+                <Label Text="{Binding SchoolLevel}" FontSize="18" FontAttributes="Bold" TextColor="#1464D2" />
+            </VerticalStackLayout>
+            <Border BackgroundColor="#E8F5ED" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="14,10">
+                <Label Text="Student view • Activities are read-only" FontSize="13" FontAttributes="Bold" TextColor="#216E48" />
+            </Border>
+            <Border BackgroundColor="#E3F0FF" StrokeThickness="0" StrokeShape="RoundRectangle 14" Padding="14,12">
+                <VerticalStackLayout Spacing="3">
+                    <Label Text="Recommended for this school level" FontSize="16" FontAttributes="Bold" TextColor="#171717" />
+                    <Label Text="{Binding SchoolLevelDescription}" FontSize="13" TextColor="#526579" />
+                </VerticalStackLayout>
+            </Border>
+            <Label Text="{Binding ErrorMessage, StringFormat='Could not load activities: {0}'}" IsVisible="{Binding HasError}" TextColor="#B42318" FontSize="14" />
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Activities}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="12" Margin="0,0,0,12" Stroke="#D9E1E8" StrokeShape="RoundRectangle 14" BackgroundColor="White">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="ActivityTapped" />
+                            </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="84,*" ColumnSpacing="14">
+                                <Border WidthRequest="76" HeightRequest="76" Padding="8" BackgroundColor="#F0F6FF" StrokeThickness="0" StrokeShape="RoundRectangle 12" VerticalOptions="Start">
+                                    <Image Source="{Binding Name, Converter={StaticResource ActivityImageConverter}}" Aspect="AspectFit" SemanticProperties.Description="Activity illustration" />
+                                </Border>
+                                <VerticalStackLayout Grid.Column="1" Spacing="6">
+                                    <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" TextColor="#171717" />
+                                    <Label Text="{Binding Description}" TextColor="#5B6578" />
+                                </VerticalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

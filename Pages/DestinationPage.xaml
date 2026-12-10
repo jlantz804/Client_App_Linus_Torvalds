@@ -50,6 +50,15 @@
                                 FontAttributes="Bold"
                                 CornerRadius="18"
                                 HeightRequest="82"/>
+                        <!-- Teacher-only preview uses the selected school level. -->
+                        <Button Text="Preview Student View"
+                                Clicked="OnPreviewStudentClicked"
+                                BackgroundColor="#216A50"
+                                TextColor="White"
+                                FontSize="17"
+                                FontAttributes="Bold"
+                                CornerRadius="18"
+                                HeightRequest="60" />
                 </VerticalStackLayout>
         </ScrollView>
 </ContentPage>
