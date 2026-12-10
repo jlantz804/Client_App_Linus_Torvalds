@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Net.Sockets;
 using Client_App.Models;
 
 namespace Client_App;
@@ -21,6 +22,8 @@ public partial class ActivitiesPage : ContentPage
     private bool _busy;
 
     public ObservableCollection<ActivityItem> VisibleActivities { get; } = [];
+    public ObservableCollection<ActivityItemSubcategory> Subcategories
+    => MauiProgram.BusinessLogic.Subcategories;
 
     public string SchoolLevel
     {
@@ -45,6 +48,7 @@ public partial class ActivitiesPage : ContentPage
         _activities = activities;
         InitializeComponent();
         BindingContext = this;
+        EnsureOneSubcat();
     }
 
     protected override async void OnAppearing()
@@ -250,6 +254,8 @@ public partial class ActivitiesPage : ContentPage
             return;
         }
 
+        MauiProgram.BusinessLogic.Subcategories.Clear();
+        EnsureOneSubcat();
         ActivityNameEntry.Text = string.Empty;
         EditorCategoryLabel.Text = $"{SchoolLabel.Text} · {_selectedCategory.Name}";
         ValidationLabel.IsVisible = false;
@@ -295,6 +301,14 @@ public partial class ActivitiesPage : ContentPage
             ShowValidation("Enter an activity name between 1 and 100 characters.");
             return;
         }
+        // Convert Subcategories to List<string>
+        // Clean subcategories: trim, drop blanks/symbol-only entries, remove duplicates
+        var subcategories = MauiProgram.BusinessLogic.Subcategories
+            .Select(s => s.Name?.Trim())
+            .OfType<string>()
+            .Where(n => !string.IsNullOrWhiteSpace(n) && n.Any(char.IsLetterOrDigit))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
         SetBusy(true, "Saving activity...");
         try
@@ -304,6 +318,25 @@ public partial class ActivitiesPage : ContentPage
             {
                 ShowValidation(result.ToUserMessage());
                 return;
+            }
+
+            // NEW: add Subcategories for activity
+            var activities = await _activities.GetActivitiesByCategoryAsync(_selectedCategory.Id);
+            var newActivity = activities.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (newActivity is null)
+            {
+                await DisplayAlertAsync("Error: Adding Subcategories","The activity was saved but could not be found to add subcategories","OK");
+                return;
+            }
+            
+            if (subcategories.Count > 0)
+            {
+                ActivityError subcatResult = await MauiProgram.BusinessLogic.AddSubcat(newActivity.Id, name, subcategories);
+                if (subcatResult != ActivityError.NoError)
+                {
+                    await DisplayAlertAsync("Oops something went wrong", subcatResult.ToString(), "OK");
+                    return;
+                }
             }
 
             EditorOverlay.IsVisible = false;
@@ -379,4 +412,26 @@ public partial class ActivitiesPage : ContentPage
         }
     }
 
+    // NEW: to add as many or none subcatergories
+    private void OnAddSubcat(object? sender, EventArgs e)
+    {
+        MauiProgram.BusinessLogic.Subcategories.Add(new ActivityItemSubcategory());
+    }
+
+    private void OnRemoveSubcat(object? sender, EventArgs e)
+    {
+        if (sender is Button { BindingContext: ActivityItemSubcategory subcategory })
+        {
+            MauiProgram.BusinessLogic.Subcategories.Remove(subcategory);
+        }
+        //EnsureOneSubcat();
+    }
+
+    private void EnsureOneSubcat()
+    {
+        if (!MauiProgram.BusinessLogic.Subcategories.Any())
+        {
+            MauiProgram.BusinessLogic.Subcategories.Add(new ActivityItemSubcategory());
+        }
+    }
 }

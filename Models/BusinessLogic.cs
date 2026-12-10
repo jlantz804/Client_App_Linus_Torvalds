@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Client_App.Models;
 
@@ -14,9 +15,15 @@ public sealed record ActivityBatchResult(
         get
         {
             var messages = new List<string>();
-            if (Added.Count > 0) messages.Add("Added to: " + string.Join(", ", Added));
-            if (AlreadyExists.Count > 0) messages.Add("Already existed in: " + string.Join(", ", AlreadyExists));
-            if (Failed.Count > 0) messages.Add("Could not save: " + string.Join("; ", Failed));
+            if (Added.Count > 0) {
+                messages.Add("Added to: " + string.Join(", ", Added));
+            }
+            if (AlreadyExists.Count > 0) {
+                messages.Add("Already existed in: " + string.Join(", ", AlreadyExists));
+            }
+            if (Failed.Count > 0) {
+                messages.Add("Could not save: " + string.Join("; ", Failed));
+            }
             return string.Join("\n", messages);
         }
     }
@@ -41,6 +48,11 @@ public class BusinessLogic
         get { return Database.Activities; }
     }
 
+    public ObservableCollection<ActivityItemSubcategory> Subcategories
+    {
+        get { return Database.Subcategories; }
+    }
+
     public BusinessLogic(IDatabase database)
     {
         Database = database;
@@ -53,13 +65,36 @@ public class BusinessLogic
         await Database.SelectAllDrills();
     }
 
+    public async Task<ActivityError> AddSubcat(long activityId, String activityName, List<string> subcategory)
+    {
+        // No subcategories for this activity
+        if (subcategory.Count == 0)
+        {
+            return ActivityError.NoError;
+        }
+
+        // Adds each subcategory for that activity
+        foreach (string subcatName in subcategory)
+        {
+            ActivityError result = await Database.InsertSubcategory(
+                new ActivityItemSubcategory(activityId, activityName, subcatName));
+
+            if (result != ActivityError.NoError)
+            {
+                return result;
+            }
+        }
+
+        return ActivityError.NoError;
+    }
+
     /* Calls InsertDrill in Database but also validates the values input when creating
     a drill and checks the link entered for an image or video */
     public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
-        DrillError fieldsValid = FieldsValid(name, description, image, video, steps);
+        DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
             return await Database.InsertDrill(new Drill(activity.Id ,activity.Name, name, description, image, video, steps, locked, user));
@@ -81,7 +116,7 @@ public class BusinessLogic
         {
             return DrillError.PermissionDenied;
         }
-        DrillError fieldsValid = FieldsValid(name, description, image, video, steps);
+        DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
             return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name, 
@@ -111,18 +146,20 @@ public class BusinessLogic
     from their Google Drive Folder which most teachers use */
     public static string NormalizeDriveUrl(string? url, bool isVideo)
     {
-        if (string.IsNullOrWhiteSpace(url)) return string.Empty;
+        if (string.IsNullOrWhiteSpace(url)) { return string.Empty; }
         url = url.Trim();
 
-        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase))
+        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase)) {
             return url; // not Drive, leave it alone
+        }
 
         // Matches /file/d/FILE_ID/..., open?id=FILE_ID and uc?id=FILE_ID
         var match = System.Text.RegularExpressions.Regex.Match(
             url, @"(?:/file/d/|[?&]id=)([A-Za-z0-9_-]{10,})");
 
-        if (!match.Success)
+        if (!match.Success) {
             return url; // e.g. a folder link, validation will reject it
+        }
 
         var id = match.Groups[1].Value;
         var mode = isVideo ? "download" : "view";
@@ -136,6 +173,7 @@ public class BusinessLogic
         url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
         url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
     
+    private DrillError DrillFieldsValid(string name, string description, string image, string video, List<string> steps)
     /* Checks all the values for a drill to make sure that they are valid and returns an
     DrillError related to the error */
     private DrillError FieldsValid(string name, string description, string image, string video, List<string> steps)

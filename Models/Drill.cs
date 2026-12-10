@@ -28,6 +28,15 @@ public sealed class Drill : BaseModel
     [JsonIgnore]
     public string ActivityName { get; set; } = string.Empty;
 
+    [JsonPropertyName("subcategory_id")]
+    public long? SubcategoryId
+    {
+        get; set;
+    }
+
+    [JsonIgnore]
+    public string SubcategoryName { get; set; } = string.Empty;
+
     // Display only: lets the add-drill form remember which category was picked
     [JsonIgnore]
     public long? CategoryId
