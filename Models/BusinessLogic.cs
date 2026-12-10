@@ -173,10 +173,9 @@ public class BusinessLogic
         url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
         url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
     
-    private DrillError DrillFieldsValid(string name, string description, string image, string video, List<string> steps)
     /* Checks all the values for a drill to make sure that they are valid and returns an
     DrillError related to the error */
-    private DrillError FieldsValid(string name, string description, string image, string video, List<string> steps)
+    private DrillError DrillFieldsValid(string name, string description, string image, string video, List<string> steps)
     {
         if (name.Length == 0)
         {

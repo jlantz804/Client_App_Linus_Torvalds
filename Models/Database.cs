@@ -68,14 +68,13 @@ public partial class Database : IDatabase
         {
             await InitializeClientAsync();
 
-            var activities = (await _client.From<ActivityItem>().Get()).Models;
+            var activities = (await _client.From<ActivityItem>().Get()).Models; // gets all activities from DB
             var subcategories = (await _client.From<ActivityItemSubcategory>().Get()).Models;
-            var drills = (await _client.From<Drill>().Get()).Models;
+            var drills = (await _client.From<Drill>().Get()).Models; // gets all drills from DB
 
             var activityNames = activities.ToDictionary(a => a.Id, a => a.Name);
             var subcatNames = subcategories.ToDictionary(s => s.Id, s => s.Name);
-            var activities = (await _client.From<ActivityItem>().Get()).Models; // gets all activities from DB
-            var drills = (await _client.From<Drill>().Get()).Models; // gets all drills from DB
+           
 
             var names = activities.ToDictionary(a => a.Id, a => a.Name); // uses Dictionary to get relating activity name from id
 
