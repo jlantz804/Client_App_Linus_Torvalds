@@ -145,6 +145,24 @@ public sealed class LessonSessionService
             await GetStudentTokenAsync());
         return list.FirstOrDefault() ?? throw new InvalidOperationException("Lesson details are unavailable.");
     }
+
+    // NEW: Load the actual lesson-plan fields for a participant who joined.
+    // This RPC checks the student belongs to the session before returning data.
+    public async Task<JoinedLessonStructureInfo> GetJoinedLessonStructureAsync(Guid sessionId)
+    {
+        return await RpcAsync<JoinedLessonStructureInfo>(
+            "get_ape_joined_lesson_structure", new { p_session_id = sessionId },
+            await GetStudentTokenAsync());
+    }
+
+    // NEW: Fetch only the activity, drills, and equipment belonging to this joined
+    // lesson AND created by the lesson-plan owner. The SQL RPC checks membership.
+    public async Task<JoinedTeacherLessonContent> GetJoinedTeacherContentAsync(Guid sessionId)
+    {
+        return await RpcAsync<JoinedTeacherLessonContent>(
+            "get_ape_joined_lesson_content", new { p_session_id = sessionId },
+            await GetStudentTokenAsync());
+    }
 }
 
 public sealed class LessonSessionInfo
@@ -177,4 +195,54 @@ public sealed class JoinedLessonDetails
     [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
     [JsonPropertyName("gif_url")] public string? GifUrl { get; set; }
     [JsonPropertyName("session_status")] public string SessionStatus { get; set; } = "";
+}
+
+// NEW: The complete plan outline returned only to enrolled students.
+// Dates are strings because Supabase sends scheduled_date as an ISO date value.
+public sealed class JoinedLessonStructureInfo
+{
+    [JsonPropertyName("lesson_title")] public string LessonTitle { get; set; } = "";
+    [JsonPropertyName("school_level")] public string SchoolLevel { get; set; } = "";
+    [JsonPropertyName("category")] public string Category { get; set; } = "";
+    [JsonPropertyName("grade_level")] public string GradeLevel { get; set; } = "";
+    [JsonPropertyName("scheduled_date")] public string? ScheduledDate { get; set; }
+    [JsonPropertyName("activity")] public string Activity { get; set; } = "";
+    [JsonPropertyName("objectives")] public string Objectives { get; set; } = "";
+    [JsonPropertyName("duration_minutes")] public int DurationMinutes { get; set; }
+    [JsonPropertyName("session_status")] public string SessionStatus { get; set; } = "";
+}
+
+// NEW: These objects represent the lesson-scoped, teacher-authored RPC result.
+// Do not load the global student activity catalog into a joined lesson.
+public sealed class JoinedTeacherLessonContent
+{
+    [JsonPropertyName("activity")] public JoinedActivityInfo? Activity { get; set; }
+    [JsonPropertyName("drills")] public List<JoinedDrillInfo> Drills { get; set; } = [];
+    [JsonPropertyName("equipment")] public List<JoinedEquipmentInfo> Equipment { get; set; } = [];
+}
+
+public sealed class JoinedActivityInfo
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("description")] public string? Description { get; set; }
+}
+
+public sealed class JoinedDrillInfo
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
+    [JsonPropertyName("video_url")] public string? VideoUrl { get; set; }
+    [JsonPropertyName("steps")] public List<string> Steps { get; set; } = [];
+}
+
+public sealed class JoinedEquipmentInfo
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
+    [JsonPropertyName("steps")] public string? Steps { get; set; }
 }
