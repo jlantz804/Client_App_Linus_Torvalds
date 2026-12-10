@@ -134,7 +134,7 @@ public partial class LessonPlans : ContentPage
             return;
         }
 
-        var confirm = await DisplayAlertAsync("Delete lesson plan", $"Delete ‘{plan.Title}’?", "Delete", "Cancel");
+        var confirm = await DisplayAlertAsync("Delete lesson plan", $"Delete ‘{plan.Title}’?", "Delete", "Cancel"); // Confirm deletion with the user
         if (!confirm)
         {
             return;
@@ -143,17 +143,17 @@ public partial class LessonPlans : ContentPage
         try
         {
             var currentUser = _supabase.CurrentUserId;
-            if (string.IsNullOrWhiteSpace(currentUser))
+            if (string.IsNullOrWhiteSpace(currentUser)) // Check if the user is signed in before allowing deletion
             {
                 await DisplayAlertAsync("Sign in required", "Sign in before deleting lesson plans.", "OK");
                 return;
             }
 
             var isAdmin = await _supabase.IsCurrentUserAdminAsync();
-            var error = await _lessons.DeletePlanAsync(plan, currentUser, isAdmin);
+            var error = await _lessons.DeletePlanAsync(plan, currentUser, isAdmin); // Attempt to delete the lesson plan and check for any errors
             if (error is not null)
             {
-                await DisplayAlertAsync("Unable to delete lesson plan", error, "OK");
+                await DisplayAlertAsync("Unable to delete lesson plan", error, "OK"); // Display an error message if the deletion fails due to permissions or other issues
                 return;
             }
 
@@ -166,7 +166,7 @@ public partial class LessonPlans : ContentPage
         }
     }
 
-    private async void OnSaveClicked(object? sender, EventArgs e)
+    private async void OnSaveClicked(object? sender, EventArgs e) // Save the lesson plan and handle any validation or errors
     {
         var uploadedMedia = new List<string>();
         SavePlanButton.IsEnabled = false;
@@ -178,7 +178,7 @@ public partial class LessonPlans : ContentPage
                 await DisplayAlertAsync("Sign in required", "Sign in before saving lesson plans.", "OK");
                 return;
             }
-
+            // Validate the input fields and show validation messages if necessary
             if (string.IsNullOrWhiteSpace(TitleEntry.Text) ||
                 string.IsNullOrWhiteSpace(SchoolLevelPicker.SelectedItem as string) ||
                 string.IsNullOrWhiteSpace(CategoryEntry.Text) ||
@@ -190,12 +190,12 @@ public partial class LessonPlans : ContentPage
                 return;
             }
 
-            if (!int.TryParse(DurationEntry.Text, out var duration) || duration <= 0)
+            if (!int.TryParse(DurationEntry.Text, out var duration) || duration <= 0) // Validate the duration input
             {
                 ShowValidation("Enter a duration greater than zero minutes.");
                 return;
             }
-
+            // Prepare to save the lesson plan, including handling any media uploads
             var oldImageUrl = _editingPlan?.ImageUrl;
             var oldGifUrl = _editingPlan?.GifUrl;
             var imageUrl = _imageUrl;
@@ -211,7 +211,7 @@ public partial class LessonPlans : ContentPage
                 gifUrl = await UploadMediaAsync(_pendingGif, true);
                 uploadedMedia.Add(gifUrl);
             }
-
+            // Check if the current user is an admin to determine permissions for saving the lesson plan
             var isAdmin = await _supabase.IsCurrentUserAdminAsync();
             var validationMessage = await _lessons.SavePlanAsync(
                 _editingPlan,
@@ -228,7 +228,7 @@ public partial class LessonPlans : ContentPage
                 LockedSwitch.IsToggled,
                 currentUser,
                 isAdmin);
-
+            // If there is a validation message, clean up any uploaded media and show the validation message to the user
             if (validationMessage is not null)
             {
                 await CleanupUploadedMediaAsync(uploadedMedia);
@@ -247,12 +247,12 @@ public partial class LessonPlans : ContentPage
         }
         catch (InvalidDataException exception)
         {
-            await CleanupUploadedMediaAsync(uploadedMedia);
+            await CleanupUploadedMediaAsync(uploadedMedia); // Clean up any uploaded media if there is an error during the save process
             ShowValidation(exception.Message);
         }
         catch (Exception)
         {
-            await CleanupUploadedMediaAsync(uploadedMedia);
+            await CleanupUploadedMediaAsync(uploadedMedia); // Clean up any uploaded media if there is an error during the save process
             await DisplayAlertAsync(
                 "Unable to save lesson plan",
                 "We couldn't save the lesson plan and its media. Check your connection and try again.",
@@ -270,7 +270,7 @@ public partial class LessonPlans : ContentPage
 
     private async void OnPickGifClicked(object? sender, EventArgs e) => await SelectMediaAsync(true, false);
 
-    private async Task SelectMediaAsync(bool isGif, bool capture)
+    private async Task SelectMediaAsync(bool isGif, bool capture) // Select and upload media for the lesson plan
     {
         try
         {
@@ -305,7 +305,7 @@ public partial class LessonPlans : ContentPage
                 return;
             }
 
-            _ = GetMediaFormat(file, isGif);
+            _ = GetMediaFormat(file, isGif); // Validate the selected media format and throw an exception if it's not supported
             if (isGif)
             {
                 _pendingGif = file;
@@ -316,7 +316,7 @@ public partial class LessonPlans : ContentPage
             }
 
             UpdateMediaStatus();
-            ValidationLabel.IsVisible = false;
+            ValidationLabel.IsVisible = false; // Hide any previous validation messages after successfully selecting media
         }
         catch (InvalidDataException)
         {
@@ -330,7 +330,7 @@ public partial class LessonPlans : ContentPage
         }
     }
 
-    private static (string Extension, string ContentType) GetMediaFormat(FileResult file, bool isGif)
+    private static (string Extension, string ContentType) GetMediaFormat(FileResult file, bool isGif) // Determine the media format and content type based on the selected file and whether it's a GIF or an image
     {
         var formats = isGif ? _gifContentTypes : _imageContentTypes;
         var extension = Path.GetExtension(file.FileName);
@@ -339,9 +339,9 @@ public partial class LessonPlans : ContentPage
             return (extension.ToLowerInvariant(), contentType);
         }
 
-        var fileContentType = file.ContentType?.Split(';', 2)[0].Trim();
+        var fileContentType = file.ContentType?.Split(';', 2)[0].Trim(); // Extract the content type from the file's ContentType property, ignoring any parameters
         var match = formats.FirstOrDefault(format =>
-            string.Equals(format.Value, fileContentType, StringComparison.OrdinalIgnoreCase));
+            string.Equals(format.Value, fileContentType, StringComparison.OrdinalIgnoreCase)); // Look for a matching content type in the supported formats
         if (!string.IsNullOrEmpty(match.Key))
         {
             return (match.Key, match.Value);
@@ -350,7 +350,7 @@ public partial class LessonPlans : ContentPage
         throw new InvalidDataException("Unsupported media type.");
     }
 
-    private async Task<string> UploadMediaAsync(FileResult file, bool isGif)
+    private async Task<string> UploadMediaAsync(FileResult file, bool isGif) // Upload the selected media file to the database and return the URL of the uploaded media (for space)
     {
         var (extension, contentType) = GetMediaFormat(file, isGif);
         var maxBytes = isGif ? _maxGifBytes : _maxImageBytes;
@@ -360,7 +360,7 @@ public partial class LessonPlans : ContentPage
             await using (var source = await file.OpenReadAsync())
             await using (var destination = File.Create(temporaryPath))
             {
-                var buffer = new byte[81920];
+                var buffer = new byte[81920]; 
                 long totalBytes = 0;
                 int bytesRead;
                 while ((bytesRead = await source.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
@@ -368,7 +368,7 @@ public partial class LessonPlans : ContentPage
                     totalBytes += bytesRead;
                     if (totalBytes > maxBytes)
                     {
-                        throw new InvalidDataException(isGif
+                        throw new InvalidDataException(isGif // Throw an exception if the uploaded media exceeds the maximum allowed size for GIFs or images
                             ? "GIF files must be 50 MB or smaller."
                             : "Images must be 20 MB or smaller.");
                     }
@@ -392,21 +392,21 @@ public partial class LessonPlans : ContentPage
         }
     }
 
-    private void OnRemoveImageClicked(object? sender, EventArgs e)
+    private void OnRemoveImageClicked(object? sender, EventArgs e) // Remove the selected image from the lesson plan
     {
         _pendingImage = null;
         _imageUrl = null;
         UpdateMediaStatus();
     }
 
-    private void OnRemoveGifClicked(object? sender, EventArgs e)
+    private void OnRemoveGifClicked(object? sender, EventArgs e) // Remove the selected gif from the lesson plan
     {
         _pendingGif = null;
         _gifUrl = null;
         UpdateMediaStatus();
     }
 
-    private void UpdateMediaStatus()
+    private void UpdateMediaStatus() // Update the media status labels and visibility of remove buttons based on the current state of the selected image and gif
     {
         ImageMediaStatusLabel.Text = _pendingImage?.FileName ?? (_imageUrl is null ? "No image attached" : "Current image attached");
         GifMediaStatusLabel.Text = _pendingGif?.FileName ?? (_gifUrl is null ? "No GIF attached" : "Current GIF attached");
@@ -414,7 +414,7 @@ public partial class LessonPlans : ContentPage
         RemoveGifButton.IsVisible = _pendingGif is not null || _gifUrl is not null;
     }
 
-    private async Task CleanupUploadedMediaAsync(IEnumerable<string> urls)
+    private async Task CleanupUploadedMediaAsync(IEnumerable<string> urls) // Delete the uploaded media files from the database if they are no longer needed (for space)
     {
         foreach (var url in urls)
         {
@@ -428,7 +428,7 @@ public partial class LessonPlans : ContentPage
         }
     }
 
-    private async Task TryDeleteReplacedMediaAsync(string? oldUrl, string? newUrl)
+    private async Task TryDeleteReplacedMediaAsync(string? oldUrl, string? newUrl) // Delete the old media file from the database if it has been replaced by a new media file (for space)
     {
         if (string.IsNullOrWhiteSpace(oldUrl) || string.Equals(oldUrl, newUrl, StringComparison.Ordinal))
         {
@@ -438,7 +438,7 @@ public partial class LessonPlans : ContentPage
         await CleanupUploadedMediaAsync([oldUrl]);
     }
 
-    private void OnCancelEditorClicked(object? sender, EventArgs e)
+    private void OnCancelEditorClicked(object? sender, EventArgs e) // Cancel the lesson plan editor and reset the media state
     {
         _pendingImage = null;
         _pendingGif = null;
@@ -448,7 +448,7 @@ public partial class LessonPlans : ContentPage
         EditorOverlay.IsVisible = false;
     }
 
-    private async void OnSchoolLevelChanged(object? sender, EventArgs e)
+    private async void OnSchoolLevelChanged(object? sender, EventArgs e) // Update the category entry and load the activity choices based on the selected school level
     {
         var schoolLevel = SchoolLevelPicker.SelectedItem as string;
         CategoryEntry.Text = string.Empty;
@@ -502,7 +502,7 @@ public partial class LessonPlans : ContentPage
         }
     }
 
-    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    private void OnSearchTextChanged(object? sender, TextChangedEventArgs e) // Refresh the visible lesson plans based on the search text entered by the user
     {
         RefreshPlans(e.NewTextValue);
     }
@@ -518,7 +518,7 @@ public partial class LessonPlans : ContentPage
         {
             try
             {
-                isAdmin = await _supabase.IsCurrentUserAdminAsync();
+                isAdmin = await _supabase.IsCurrentUserAdminAsync(); // Check if the current user is an admin to determine permissions for managing lesson plans
             }
             catch (Exception)
             {
@@ -557,7 +557,7 @@ public partial class LessonPlans : ContentPage
         RefreshPlans();
     }
 
-    private void RefreshPlans(string? searchText = null)
+    private void RefreshPlans(string? searchText = null) // Refres the visible lesson plans based on the search text and selected school level, and updates the connection status label
     {
         var plans = _lessons.SearchPlans(searchText ?? SearchEntry.Text);
         if (!string.IsNullOrWhiteSpace(SchoolLevel))

@@ -258,19 +258,19 @@ public partial class Database : IDatabase
     public async Task AddLessonPlanAsync(LessonPlan plan)
     {
         await InitializeClientAsync();
-        await _client.From<LessonPlan>().Insert(plan);
+        await _client.From<LessonPlan>().Insert(plan); // Insert the new lesson plan into the Supabase table
     }
 
     public async Task UpdateLessonPlanAsync(LessonPlan plan)
     {
         await InitializeClientAsync();
-        await _client.From<LessonPlan>().Update(plan);
+        await _client.From<LessonPlan>().Update(plan); // Update the existing lesson plan in the Supabase table
     }
 
     public async Task DeleteLessonPlanAsync(LessonPlan plan)
     {
         await InitializeClientAsync();
-        await _client.From<LessonPlan>().Delete(plan);
+        await _client.From<LessonPlan>().Delete(plan); // Delete the specified lesson plan from the Supabase table
     }
 
     //Alex Method for EquipmentModification
