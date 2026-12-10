@@ -1,4 +1,5 @@
-﻿using AdaptedPE;
+﻿
+using AdaptedPE;
 
 namespace Client_App;
 
@@ -18,6 +19,9 @@ public partial class AppShell : Shell
 
         // New student routes are unique and do not conflict with teacher pages.
         Routing.RegisterRoute(APEStudentAI.App.StudentRoutes.Home, typeof(APEStudentAI.App.StudentHomePage));
+        // NEW: Classroom lesson navigation.
+        Routing.RegisterRoute(nameof(LessonRosterPage), typeof(LessonRosterPage));
+        Routing.RegisterRoute(APEStudentAI.App.StudentRoutes.JoinLesson, typeof(APEStudentAI.App.Views.JoinLessonPage));
         Routing.RegisterRoute(APEStudentAI.App.StudentRoutes.Catalog, typeof(APEStudentAI.App.Views.Sprint1CatalogPage));
         Routing.RegisterRoute(APEStudentAI.App.StudentRoutes.Activities, typeof(APEStudentAI.App.Views.ActivitiesPage));
         Routing.RegisterRoute(APEStudentAI.App.StudentRoutes.ActivityDetail, typeof(APEStudentAI.App.Views.ActivityDetailPage));

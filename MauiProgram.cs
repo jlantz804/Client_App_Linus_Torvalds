@@ -21,6 +21,10 @@ public static class MauiProgram
             });
 
         builder.Services.AddSingleton(MauiProgram.Supabase);
+        // NEW: Shared lesson session service and teacher/student pages.
+        builder.Services.AddSingleton<LessonSessionService>();
+        builder.Services.AddTransient<LessonRosterPage>();
+        builder.Services.AddTransient<APEStudentAI.App.Views.JoinLessonPage>();
         builder.Services.AddSingleton<IDatabase, Database>();
 
         // Rishi: Activities now use BusinessLogic -> IDatabase -> Database.
@@ -30,8 +34,11 @@ public static class MauiProgram
 		builder.Services.AddTransient<DrillsPage>();
 
         // Student app services. Separate Supabase client: students use a read-only UI.
-        builder.Services.AddSingleton<APEStudentAI.Database.IActivityRepository>(_ => new APEStudentAI.Database.SupabaseActivityRepository(SupabaseSettings.ProjectUrl, SupabaseSettings.PublishableKey));
-        builder.Services.AddSingleton<APEStudentAI.BusinessLogic.IActivityService, APEStudentAI.BusinessLogic.ActivityService>();
+        builder.Services.AddSingleton<APEStudentAI.Database.IActivityRepository>(_ =>
+            new APEStudentAI.Database.SupabaseActivityRepository(
+                SupabaseSettings.ProjectUrl, SupabaseSettings.PublishableKey));
+        builder.Services.AddSingleton<APEStudentAI.BusinessLogic.IActivityService,
+            APEStudentAI.BusinessLogic.ActivityService>();
         builder.Services.AddTransient<APEStudentAI.App.ViewModels.ActivitiesViewModel>();
         builder.Services.AddTransient<APEStudentAI.App.ViewModels.ActivityDetailViewModel>();
         builder.Services.AddTransient<APEStudentAI.App.StudentHomePage>();

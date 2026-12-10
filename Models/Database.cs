@@ -365,131 +365,187 @@ public partial class Database : IDatabase
         }
     }
 
+    // Work Week: The following methods implement Rishi's Teacher Activities requests.
     // Rishi: Supabase activities queries. Other database methods are unchanged.
     private static readonly HttpClient _activityHttp = new();
 
+    // Work Week: Build a signed REST request for the activity categories and activity rows.
     private async Task<HttpRequestMessage> CreateActivityRequestAsync(HttpMethod method, string route)
     {
+        // Work Week: Initialize the client before retrieving the current sign-in token.
         await InitializeClientAsync();
+        // Work Week: Fetch the user's access token for Supabase Row Level Security.
         string token = _client.Auth.CurrentSession?.AccessToken
             ?? throw new InvalidOperationException("Could not start a Supabase session. Enable Anonymous Sign-Ins in Supabase Authentication settings.");
 
+        // Work Week: Build the REST endpoint from the configured project URL and table route.
         var request = new HttpRequestMessage(method,
             $"{SupabaseSettings.ProjectUrl.TrimEnd('/')}/rest/v1/{route}");
+        // Work Week: Send the publishable key that identifies the Supabase project.
         request.Headers.TryAddWithoutValidation("apikey", SupabaseSettings.PublishableKey);
+        // Work Week: Attach the user's bearer token to apply their database permissions.
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        // Work Week: Return the fully configured request to the calling method.
         return request;
     }
 
+    // Work Week: Read activity category metadata for the selected school level.
     public async Task<IReadOnlyList<ActivityCategory>> GetActivityCategoriesAsync(string schoolLevel)
     {
+        // Work Week: Encode the level code so it is safe to include in the REST query.
         string code = Uri.EscapeDataString(schoolLevel);
+        // Work Week: Filter categories by school_level and sort them consistently.
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activity_categories?select=id,school_level,name&school_level=eq.{code}&order=id.asc");
         using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
+        // Work Week: Convert JSON rows into ActivityCategory models, or return an empty list.
         return JsonSerializer.Deserialize<List<ActivityCategory>>(json) ?? [];
     }
 
+    // Work Week: Load all activities belonging to one category ID.
     public async Task<IReadOnlyList<ActivityItem>> GetActivitiesByCategoryAsync(long categoryId)
     {
+        // Work Week: Request the activity fields needed by the Activities screen.
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activities?select=id,category_id,name,description&category_id=eq.{categoryId}&order=id.asc");
         using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
+        // Work Week: Deserialize the activity rows for the Teacher UI.
         return JsonSerializer.Deserialize<List<ActivityItem>>(json) ?? [];
     }
 
+    // Work Week: Save an activity chosen in the Add Activity popup.
     public async Task<ActivityError> InsertActivityAsync(long categoryId, string name)
     {
         try
         {
+            // Work Week: Create a POST request for the activities table.
             using var request = await CreateActivityRequestAsync(HttpMethod.Post, "activities");
+            // Work Week: Serialize the category foreign key and name as JSON.
             request.Content = new StringContent(
                 JsonSerializer.Serialize(new { category_id = categoryId, name }),
                 Encoding.UTF8, "application/json");
+            // Work Week: Avoid downloading a full inserted record when the UI only needs success.
             request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
 
             using var response = await _activityHttp.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
+                // Work Week: Return success immediately when the server confirms the write.
                 return ActivityError.NoError;
             }
 
+            // Work Week: Read the server's error details for failed insert requests.
             string error = await response.Content.ReadAsStringAsync();
+            // Work Week: Write the failed status code and response to the debug log.
             Debug.WriteLine($"Add activity failed ({(int)response.StatusCode}): {error}");
+            // Work Week: Treat conflict status or Postgres 23505 as a duplicate activity.
             if (response.StatusCode == HttpStatusCode.Conflict || error.Contains("23505", StringComparison.OrdinalIgnoreCase))
             {
+                // Work Week: Return a duplicate-specific message to the Teacher UI.
                 return ActivityError.DuplicateActivity;
             }
+            // Work Week: Distinguish permission failures from data-validation errors.
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
             {
+                // Work Week: Return the permission error to the calling business logic.
                 return ActivityError.PermissionDenied;
             }
+            // Work Week: Treat Postgres 23503 as a missing or invalid category foreign key.
             if (error.Contains("23503", StringComparison.OrdinalIgnoreCase))
             {
+                // Work Week: Report the bad category instead of calling it a general failure.
                 return ActivityError.InvalidCategory;
             }
+            // Work Week: Return a generic insertion error for unexpected server responses.
             return ActivityError.DBAdditionError;
         }
+        // Work Week: Catch connection and parsing failures during the POST request.
         catch (Exception ex)
         {
+            // Work Week: Log the exception for diagnostics while keeping the UI stable.
             Debug.WriteLine($"Add activity failed: {ex}");
+            // Work Week: Return the expected database-addition error code.
             return ActivityError.DBAdditionError;
         }
     }
 
+    // Work Week: Delete one activity by its database ID, not by its display name.
     public async Task<ActivityError> DeleteActivityByIdAsync(long activityId)
     {
         try
         {
             // Delete by ID, not name, so only the chosen activity gets removed.
+            // Work Week: Request the matching activity ID and ask Supabase to return deleted IDs.
             using var request = await CreateActivityRequestAsync(HttpMethod.Delete,
                 $"activities?id=eq.{activityId}&select=id");
+            // Work Week: Enable a response payload so we can tell if a row was actually deleted.
             request.Headers.TryAddWithoutValidation("Prefer", "return=representation");
             using var response = await _activityHttp.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
+                // Work Week: Read API error details when the delete request fails.
                 string error = await response.Content.ReadAsStringAsync();
+                // Work Week: Record the HTTP error for debugging.
                 Debug.WriteLine($"Delete activity failed ({(int)response.StatusCode}): {error}");
+                // Work Week: Return a permission-specific error for forbidden or unauthorized deletes.
                 return response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized
                     ? ActivityError.PermissionDenied : ActivityError.DBDeletionError;
             }
 
+            // Work Week: Read the JSON list of deleted activity IDs.
             string json = await response.Content.ReadAsStringAsync();
+            // Work Week: Deserialize it into activity models.
             var deleted = JsonSerializer.Deserialize<List<ActivityItem>>(json) ?? [];
+            // Work Week: Return NotFound when Supabase reports that no rows were deleted.
             return deleted.Count > 0 ? ActivityError.NoError : ActivityError.ActivityNotFound;
         }
+        // Work Week: Catch network or parsing errors for delete operations.
         catch (Exception ex)
         {
+            // Work Week: Log the failed deletion for later investigation.
             Debug.WriteLine($"Delete activity failed: {ex}");
+            // Work Week: Report the deletion failure to the Activities screen.
             return ActivityError.DBDeletionError;
         }
     }
 
+    // Work Week: Convert failed Supabase HTTP responses into useful exception messages.
     private static async Task<string> ReadActivityResponseAsync(HttpResponseMessage response)
     {
+        // Work Week: Read the entire response body once for success and error handling.
         string body = await response.Content.ReadAsStringAsync();
+        // Work Week: Successful responses can be passed directly to JSON deserialization.
         if (response.IsSuccessStatusCode)
         {
+            // Work Week: Return the response body without further processing.
             return body;
         }
 
+        // Work Week: Start with the raw error body as a fallback description.
         string detail = body;
         try
         {
+            // Work Week: Attempt to read structured error details from Supabase JSON.
             using var json = JsonDocument.Parse(body);
+            // Work Week: Look for the most informative message field available.
             foreach (string field in new[] { "message", "msg", "error_description", "details", "error" })
             {
+                // Work Week: Prefer a string message field over the full JSON payload.
                 if (json.RootElement.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String)
                 {
+                    // Work Week: Use the extracted field as the error description.
                     detail = value.GetString() ?? body;
+                    // Work Week: Stop once a readable error message is found.
                     break;
                 }
             }
         }
+        // Work Week: Ignore malformed error JSON and use the original response body.
         catch (JsonException) { }
 
+        // Work Week: Throw an error containing the HTTP status and server description.
         throw new InvalidOperationException($"Supabase error {(int)response.StatusCode}: {detail}");
     }
 

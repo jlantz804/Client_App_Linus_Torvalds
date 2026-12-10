@@ -61,6 +61,10 @@ public sealed class LessonPlan : BaseModel
     [System.Text.Json.Serialization.JsonIgnore]
     public string CreatorName { get; set; } = "Unknown teacher";
 
+    // NEW: Only the plan owner can start a classroom session.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CanStartLesson { get; set; }
+
     [System.Text.Json.Serialization.JsonIgnore]
     public bool CanManageLock
     {
