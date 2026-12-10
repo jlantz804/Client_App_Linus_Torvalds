@@ -6,10 +6,12 @@ public interface IDatabase
 {
     public ObservableCollection<Drill> Drills { get; }
     ObservableCollection<ActivityItem> Activities { get; }
+    ObservableCollection<ActivityItemSubcategory> Subcategories { get; }
     public Task SelectAllDrills();
     public Task<DrillError> InsertDrill(Drill drillToInsert);
     Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, string drillName, string description, string image, string video, List<string> steps, bool locked);
     public Task<DrillError> DeleteDrill(Drill drillToDelete);
+    public Task<ActivityError> InsertSubcategory(ActivityItemSubcategory subcategory);
     public Task<EquipmentModificationError> InsertEquipmentModification(EquipmentModification modification);
     public Task<ObservableCollection<EquipmentModification>> GetEquipmentModificationsAsync();
     public Task<EquipmentModificationError> DeleteEquipmentModificationsAsync(EquipmentModification modification);

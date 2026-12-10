@@ -2,6 +2,7 @@
 <!-- Rishi: Activities workspace styled to match the Lesson Plans page. -->
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:model="clr-namespace:Client_App.Models"
              x:Class="Client_App.ActivitiesPage"
              Title="Activities"
              BackgroundColor="#F4F7F5">
@@ -380,6 +381,30 @@
                             <Picker x:Name="ElementaryCategoryPicker"
                                     Title="Choose an Elementary category"/>
                         </VerticalStackLayout>
+                        <!--NEW: adding subcategories when creating an activity-->
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="Subcategories" FontSize="12" FontAttributes="Bold"
+                                TextColor="#46574E" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Text="＋ Add Subcategory" Clicked="OnAddSubcat"
+                                BackgroundColor="#F1F5F2" TextColor="#216A50"
+                                FontAttributes="Bold" CornerRadius="10" Padding="12,6" />
+                        </Grid>
+                        <!--Binded Subcatergories-->
+                        <VerticalStackLayout x:Name="SubcategoriesLayout" Spacing="6"
+                                            BindableLayout.ItemsSource="{Binding Subcategories}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="model:ActivityItemSubcategory">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <Editor Text="{Binding Name}" Placeholder="Subcategory name"
+                                                AutoSize="TextChanges" />
+                                        <Button Grid.Column="1" Text="✕" Clicked="OnRemoveSubcat"
+                                                BackgroundColor="#FFF0ED" TextColor="#A64232"
+                                                CornerRadius="10" VerticalOptions="Start" />
+                                    </Grid>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+
                         <Label x:Name="ValidationLabel"
                                IsVisible="False"
                                FontSize="12"

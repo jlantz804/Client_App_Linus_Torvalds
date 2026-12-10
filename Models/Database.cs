@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Supabase.Realtime.Socket;
 
 namespace Client_App.Models;
 
@@ -17,6 +18,7 @@ public partial class Database : IDatabase
     private bool _initialized;
     public ObservableCollection<Drill> Drills { get; private set; } = new();
     public ObservableCollection<ActivityItem> Activities { get; private set; } = new();
+    public ObservableCollection<ActivityItemSubcategory> Subcategories {get; private set; } = new();
 
     public Database()
     {
@@ -66,19 +68,28 @@ public partial class Database : IDatabase
             await InitializeClientAsync();
 
             var activities = (await _client.From<ActivityItem>().Get()).Models;
+            var subcategories = (await _client.From<ActivityItemSubcategory>().Get()).Models;
             var drills = (await _client.From<Drill>().Get()).Models;
 
-            var names = activities.ToDictionary(a => a.Id, a => a.Name);
+            var activityNames = activities.ToDictionary(a => a.Id, a => a.Name);
+            var subcatNames = subcategories.ToDictionary(s => s.Id, s => s.Name);
 
             Activities.Clear();
             foreach (var a in activities) {
                 Activities.Add(a);
             }
 
+            Subcategories.Clear();
+            foreach (var s in subcategories)
+            {
+                Subcategories.Add(s);
+            }
+
             Drills.Clear();
             foreach (var drill in drills)
             {
-                drill.ActivityName = names.GetValueOrDefault(drill.ActivityId ?? -1, "");
+                drill.ActivityName = activityNames.GetValueOrDefault(drill.ActivityId ?? -1, "");
+                drill.SubcategoryName = subcatNames.GetValueOrDefault(drill.SubcategoryId ?? -1, "");
                 Drills.Add(drill);
             }
         }
@@ -178,6 +189,30 @@ public partial class Database : IDatabase
             return DrillError.DBDeleteError;
         }
         return DrillError.NoError;
+    }
+
+    public async Task<ActivityError> InsertSubcategory(ActivityItemSubcategory subcategory)
+    {
+        try
+        {
+            var response = await _client.From<ActivityItemSubcategory>().Insert(subcategory);
+            if (response.Models.Any())
+            {
+                var addedSubcategory = response.Models.First();
+                Subcategories.Add(addedSubcategory);
+            }
+            else
+            {
+                return ActivityError.DuplicateActivity;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Insert failed: {ex}");
+            System.Diagnostics.Debug.WriteLine($"Insert failed: {ex}");
+            return ex.Message.Contains("already exists") || ex.Message.Contains("duplicate key") ? ActivityError.DuplicateActivity : ActivityError.DBAdditionError;
+        }
+        return ActivityError.NoError;
     }
 
     public async Task<IReadOnlyList<LessonPlan>> GetLessonPlansAsync()
