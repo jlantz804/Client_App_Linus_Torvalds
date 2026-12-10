@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using APEStudentAI.BusinessLogic;
 using APEStudentAI.BusinessLogic.Models;
+using IDatabase = Client_App.Models.IDatabase;
+using LessonPlan = Client_App.Models.LessonPlan;
 using Microsoft.Maui.Controls.Shapes;
 
 namespace APEStudentAI.App.Views;
@@ -9,6 +11,12 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 {
     private readonly string _defaultSection;
     private readonly IActivityService? _activityService;
+    private readonly IDatabase? _database;
+    private IReadOnlyList<LessonPlan> _lessonPlans = [];
+    private bool _hasLoadedLessonPlans;
+    private bool _isLoadingLessonPlans;
+    private bool _lessonPlansLoadFailed;
+    private LessonPlan? _lessonPlan;
     private string _section;
     private string _category = string.Empty;
     private string _item = string.Empty;
@@ -23,11 +31,16 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     {
     }
 
-    internal Sprint1CatalogPage(string defaultSection, IActivityService? activityService = null)
+    public Sprint1CatalogPage(IDatabase database) : this("activities", database: database)
+    {
+    }
+
+    internal Sprint1CatalogPage(string defaultSection, IActivityService? activityService = null, IDatabase? database = null)
     {
         _defaultSection = defaultSection;
         _section = defaultSection;
         _activityService = activityService;
+        _database = database;
         Shell.SetNavBarIsVisible(this, false);
         BuildPage();
     }
@@ -39,6 +52,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         _item = query.TryGetValue("item", out var item) ? item?.ToString() ?? string.Empty : string.Empty;
         _equipmentActivityId = query.TryGetValue("activityId", out var activityId) && activityId is int id ? id : null;
         _equipmentModification = query.TryGetValue("modification", out var modification) ? modification as EquipmentModification : null;
+        _lessonPlan = query.TryGetValue("lessonPlan", out var lessonPlan) ? lessonPlan as LessonPlan : null;
         BuildPage();
     }
 
@@ -49,6 +63,10 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         base.OnAppearing();
         if (IsEquipmentList && !_hasLoadedEquipment)
             await LoadEquipmentAsync();
+        else if (_section == "lessons" && !_hasLoadedLessonPlans)
+        {
+            await LoadLessonPlansAsync();
+        }
     }
 
     private async Task LoadEquipmentAsync()
@@ -91,6 +109,44 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         }
     }
 
+    private async Task LoadLessonPlansAsync()
+    {
+        if (_database is null || _isLoadingLessonPlans)
+        {
+            _lessonPlansLoadFailed = _database is null;
+            BuildPage();
+            return;
+        }
+
+        _isLoadingLessonPlans = true;
+        _lessonPlansLoadFailed = false;
+        BuildPage();
+
+        try
+        {
+            var selectedSchoolLevel = NormalizeLessonSchoolLevel(
+                Preferences.Get(StudentHomePage.SchoolLevelPreferenceKey, "Elementary School"));
+            _lessonPlans = (await _database.GetLessonPlansAsync())
+                .Where(plan => string.Equals(
+                    NormalizeLessonSchoolLevel(plan.SchoolLevel),
+                    selectedSchoolLevel,
+                    StringComparison.OrdinalIgnoreCase))
+                .OrderBy(plan => plan.Title, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            _hasLoadedLessonPlans = true;
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine(exception);
+            _lessonPlansLoadFailed = true;
+        }
+        finally
+        {
+            _isLoadingLessonPlans = false;
+            BuildPage();
+        }
+    }
+
     private void BuildPage()
     {
         BackgroundColor = Color.FromArgb("#F5F7FA");
@@ -113,9 +169,12 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         };
 
         if (_section == "activities")
+        {
+            
             body.Children.Add(CreateSchoolLevelBanner());
+        }
 
-        if (_section is "drillDetails" or nameof(EquipmentDetails) or "supportDetail")
+        if (_section is "drillDetails" or nameof(EquipmentDetails) or "supportDetail" or "lessonDetails")
         {
             BuildDetail(body);
         }
@@ -150,15 +209,26 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             }
 
             if (IsEquipmentList && cards.Count == 0)
+            {
                 AddEquipmentListStatus(body);
+            }
+            else if (_section == "lessons" && cards.Count == 0)
+            {
+                AddLessonPlansListStatus(body);
+            }
 
             searchBar.TextChanged += (_, args) =>
             {
                 var searchText = args.NewTextValue?.Trim() ?? string.Empty;
                 foreach (var (card, catalogItem) in cards)
+                {
                     card.IsVisible = string.IsNullOrWhiteSpace(searchText)
                         || catalogItem.Title.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-                        || catalogItem.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase);
+                        || catalogItem.Description.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                        || catalogItem.LessonPlan is { } plan &&
+                            (plan.Category.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+                            || plan.Objectives.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+                }
             };
         }
 
@@ -189,6 +259,25 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         {
             var retryButton = new Button { Text = "Try again", HorizontalOptions = LayoutOptions.Center };
             retryButton.Clicked += async (_, _) => await LoadEquipmentAsync();
+            body.Children.Add(retryButton);
+        }
+    }
+
+    private void AddLessonPlansListStatus(VerticalStackLayout body)
+    {
+        body.Children.Add(new Label
+        {
+            Text = _lessonPlansLoadFailed ? "Couldn’t load lesson plans."
+                : _isLoadingLessonPlans ? "Loading lesson plans…"
+                : "No lesson plans are available.",
+            TextColor = Color.FromArgb("#667085"),
+            HorizontalTextAlignment = TextAlignment.Center
+        });
+
+        if (_lessonPlansLoadFailed)
+        {
+            var retryButton = new Button { Text = "Try again", HorizontalOptions = LayoutOptions.Center };
+            retryButton.Clicked += async (_, _) => await LoadLessonPlansAsync();
             body.Children.Add(retryButton);
         }
     }
@@ -335,6 +424,32 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
     private void BuildDetail(VerticalStackLayout body)
     {
+        if (_section == "lessonDetails")
+        {
+            if (_lessonPlan is not { } plan)
+            {
+                AddDetailSection(body, "Lesson plan unavailable", "Return to the lesson list and choose a plan to view its details.");
+                return;
+            }
+
+            var mediaUrl = !string.IsNullOrWhiteSpace(plan.GifUrl) ? plan.GifUrl : plan.ImageUrl;
+            if (!string.IsNullOrWhiteSpace(mediaUrl))
+            {
+                body.Children.Add(new Image
+                {
+                    Source = mediaUrl,
+                    HeightRequest = 240,
+                    Aspect = Aspect.AspectFit,
+                    BackgroundColor = Colors.White
+                });
+            }
+
+            AddDetailSection(body, "Overview", $"{plan.SchoolLevel} · Grade {plan.GradeLevel}\n{plan.Category} · {plan.Activity}");
+            AddDetailSection(body, "Scheduled", $"{plan.ScheduledDate.ToString("D")} · {plan.DurationMinutes} minutes");
+            AddDetailSection(body, "Objectives", plan.Objectives);
+            return;
+        }
+
         if (_section == "drillDetails")
         {
             body.Children.Add(new Border
@@ -379,9 +494,14 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
                 BackgroundColor = Colors.White
             });
             if (!string.IsNullOrWhiteSpace(modification.Description))
+            {
                 AddDetailSection(body, "Description", modification.Description);
+            }
             if (modification.Steps.Count > 0)
+            {
                 AddSteps(body, "Modification Steps", modification.Steps);
+            }
+               
             return;
         }
 
@@ -470,6 +590,16 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
     private async Task OpenItemAsync(CatalogItem item)
     {
+        if (item.LessonPlan is { } plan)
+        {
+            await Shell.Current.GoToAsync(StudentRoutes.Catalog, new ShellNavigationQueryParameters
+            {
+                ["section"] = "lessonDetails",
+                ["lessonPlan"] = plan
+            });
+            return;
+        }
+
         if (item.ActivityId is int activityId)
         {
             await Shell.Current.GoToAsync(StudentRoutes.EquipmentSelection, new ShellNavigationQueryParameters
@@ -494,7 +624,6 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             "activities" => "sportCategories",
             "sportCategories" => "drills",
             "drills" => "drillDetails",
-            "lessons" => "drills",
             "support" => "supportDetail",
             _ => "activities"
         };
@@ -514,45 +643,43 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             return GetActivitiesForSchoolLevel();
 
         return _section switch
-    {
-        "activities" =>
-        [
-            new("Basketball", "Modifications · Videos", "🏀", "#E3F0FF"),
-            new("Soccer", "Modifications · Videos", "⚽", "#E8F5E9"),
-            new("Track & Field", "Modifications · Videos", "👟", "#FFF3E0"),
-            new("Throwing & Catching", "Modifications · Videos", "🔴", "#F3E5F5"),
-            new("Cooperative Games", "Modifications · Videos", "👥", "#E0F7FA"),
-            new("Fitness Activities", "Modifications · Videos", "🏋️", "#FFF8E1")
-        ],
-        "sportCategories" =>
-        [
-            new("Shooting Drills", "Practice shooting with adapted equipment", "🏀", "#E3F0FF"),
-            new("Dribbling Drills", "Build ball control and confidence", "🏀", "#E8F5E9"),
-            new("Passing Drills", "Partner and team passing activities", "🤝", "#FFF3E0"),
-            new("Game Play Modifications", "Inclusive ways to play together", "👥", "#F3E5F5"),
-            new("Equipment & Setup", "Choose equipment and set up the space", "🎒", "#E0F7FA"),
-            new("Lesson Ideas", "Adapted basketball lesson activities", "📋", "#FFF8E1")
-        ],
-        "drills" => GetDrills(),
-        "equipment" or nameof(EquipmentModificationSelectionPage) => _equipmentItems,
-        "lessons" =>
-        [
-            new("Basketball Lessons", "Shooting, passing, and dribbling", "🏀", "#E3F0FF"),
-            new("Soccer Lessons", "Movement and ball control", "⚽", "#E8F5E9"),
-            new("Track & Field Lessons", "Running, jumping, and throwing", "👟", "#FFF3E0"),
-            new("Cooperative Games", "Team-based inclusive activities", "👥", "#F3E5F5"),
-            new("Fitness Lessons", "Strength, balance, and movement", "🏋️", "#E0F7FA"),
-            new("Seasonal Activities", "Activities for every season", "☀️", "#FFF8E1")
-        ],
-        "support" =>
-        [
-            new("Sensory Support", "Create a comfortable activity space", "👂", "#FCE0E0"),
-            new("Physical Support", "Adapt movement and equipment", "♿", "#DFEDFF"),
-            new("Cognitive Support", "Make directions easier to follow", "🧠", "#DDF4E4"),
-            new("Behavior Support", "Encourage positive participation", "👥", "#FFF2C6"),
-            new("Communication Support", "Support communication and choice", "♡", "#E7DEFF")
-        ],
-        _ => []
+        {
+            "activities" =>
+            [
+                new("Basketball", "Modifications · Videos", "🏀", "#E3F0FF"),
+                new("Soccer", "Modifications · Videos", "⚽", "#E8F5E9"),
+                new("Track & Field", "Modifications · Videos", "👟", "#FFF3E0"),
+                new("Throwing & Catching", "Modifications · Videos", "🔴", "#F3E5F5"),
+                new("Cooperative Games", "Modifications · Videos", "👥", "#E0F7FA"),
+                new("Fitness Activities", "Modifications · Videos", "🏋️", "#FFF8E1")
+            ],
+            "sportCategories" =>
+            [
+                new("Shooting Drills", "Practice shooting with adapted equipment", "🏀", "#E3F0FF"),
+                new("Dribbling Drills", "Build ball control and confidence", "🏀", "#E8F5E9"),
+                new("Passing Drills", "Partner and team passing activities", "🤝", "#FFF3E0"),
+                new("Game Play Modifications", "Inclusive ways to play together", "👥", "#F3E5F5"),
+                new("Equipment & Setup", "Choose equipment and set up the space", "🎒", "#E0F7FA"),
+                new("Lesson Ideas", "Adapted basketball lesson activities", "📋", "#FFF8E1")
+            ],
+            "drills" => GetDrills(),
+            "equipment" or nameof(EquipmentModificationSelectionPage) => _equipmentItems,
+            "lessons" => _lessonPlans.Select(plan => new CatalogItem(
+                plan.Title,
+                $"{plan.SchoolLevel} · Grade {plan.GradeLevel} · {plan.Activity}",
+                "☷",
+                "#E3F0FF",
+                !string.IsNullOrWhiteSpace(plan.GifUrl) ? plan.GifUrl : plan.ImageUrl ?? string.Empty,
+                LessonPlan: plan)).ToArray(),
+            "support" =>
+            [
+                new("Sensory Support", "Create a comfortable activity space", "👂", "#FCE0E0"),
+                new("Physical Support", "Adapt movement and equipment", "♿", "#DFEDFF"),
+                new("Cognitive Support", "Make directions easier to follow", "🧠", "#DDF4E4"),
+                new("Behavior Support", "Encourage positive participation", "👥", "#FFF2C6"),
+                new("Communication Support", "Support communication and choice", "♡", "#E7DEFF")
+            ],
+            _ => []
         };
     }
 
@@ -587,6 +714,14 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         ]
     };
 
+    private static string NormalizeLessonSchoolLevel(string? schoolLevel)
+    {
+        var level = schoolLevel?.Trim() ?? string.Empty;
+        return string.Equals(level, "Elementary School", StringComparison.OrdinalIgnoreCase)
+            ? "Elementary"
+            : level;
+    }
+
     private static (string Name, string Description, string Color) GetSchoolLevelInfo()
     {
         var schoolLevel = Preferences.Get(StudentHomePage.SchoolLevelPreferenceKey, "Elementary School");
@@ -618,6 +753,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         nameof(EquipmentModificationSelectionPage) => _category,
         nameof(EquipmentDetails) => _equipmentModification?.Name ?? "Equipment Modification",
         "lessons" => "Lesson Plans",
+        "lessonDetails" => _lessonPlan?.Title ?? "Lesson Plan Details",
         "support" => "Student Support Strategies",
         "supportDetail" => string.IsNullOrWhiteSpace(_item) ? "Support Strategies" : _item,
         _ => "Adapted PE"
@@ -630,7 +766,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         "drills" => "Adapted drills with videos and step-by-step instructions.",
         "equipment" => "Find equipment modifications for every activity.",
         nameof(EquipmentModificationSelectionPage) => "Choose an equipment modification.",
-        "lessons" => "Find lessons and adapted activities.",
+        "lessons" => "Browse lesson plans from the database. Select a plan to view its details.",
         "support" => "Choose a strategy to support every student.",
         _ => string.Empty
     };
@@ -661,5 +797,5 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
     private sealed record CatalogItem(
         string Title, string Description, string Icon, string Color, string Image = "",
-        int? ActivityId = null, EquipmentModification? Modification = null);
+        int? ActivityId = null, EquipmentModification? Modification = null, LessonPlan? LessonPlan = null);
 }
