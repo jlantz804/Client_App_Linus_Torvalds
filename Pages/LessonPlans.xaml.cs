@@ -462,7 +462,10 @@ public partial class LessonPlans : ContentPage
         int requestVersion = ++_activityRequestVersion;
         ActivityPicker.ItemsSource = Array.Empty<string>();
         ActivityPicker.SelectedIndex = -1;
-        if (string.IsNullOrWhiteSpace(schoolLevel)) return;
+        if (string.IsNullOrWhiteSpace(schoolLevel))
+        {
+            return;
+        }
 
         try
         {

@@ -13,9 +13,12 @@ public partial class Database : IDatabase
     private static readonly string _url = "https://dsczwqvcbapcnparudmg.supabase.co";
     private static readonly string _key = "sb_publishable_pyIuG5PYJ7M-wle-Al6pWg_Zk2UzhNn";
     private readonly Supabase.Client _client;
+    private readonly Supabase.Client _readOnlyClient;
     private readonly SupabaseService? _supabaseService;
     private readonly SemaphoreSlim _initializationLock = new(1, 1);
+    private readonly SemaphoreSlim _readOnlyInitializationLock = new(1, 1);
     private bool _initialized;
+    private bool _readOnlyInitialized;
     public ObservableCollection<Drill> Drills { get; private set; } = new();
     public ObservableCollection<ActivityItem> Activities { get; private set; } = new();
     public ObservableCollection<ActivityItemSubcategory> Subcategories {get; private set; } = new();
@@ -23,12 +26,14 @@ public partial class Database : IDatabase
     public Database()
     {
         _client = new Supabase.Client(_url, _key);
+        _readOnlyClient = new Supabase.Client(_url, _key);
     }
 
     public Database(SupabaseService supabaseService)
     {
         _supabaseService = supabaseService;
         _client = supabaseService.Client;
+        _readOnlyClient = new Supabase.Client(_url, _key);
     }
 
     private async Task InitializeClientAsync()
@@ -57,6 +62,23 @@ public partial class Database : IDatabase
         finally
         {
             _initializationLock.Release();
+        }
+    }
+
+    private async Task InitializeReadOnlyClientAsync()
+    {
+        await _readOnlyInitializationLock.WaitAsync();
+        try
+        {
+            if (!_readOnlyInitialized)
+            {
+                await _readOnlyClient.InitializeAsync();
+                _readOnlyInitialized = true;
+            }
+        }
+        finally
+        {
+            _readOnlyInitializationLock.Release();
         }
     }
 
@@ -231,14 +253,14 @@ public partial class Database : IDatabase
 
     public async Task<IReadOnlyList<LessonPlan>> GetLessonPlansAsync()
     {
-        await InitializeClientAsync();
+        await InitializeReadOnlyClientAsync();
         // Fetch in bounded batches to stay within Supabase/PostgREST response limits.
         const int pageSize = 1000;
         var plans = new List<LessonPlan>();
 
         for (var offset = 0; ; offset += pageSize)
         {
-            var response = await _client.From<LessonPlan>()
+            var response = await _readOnlyClient.From<LessonPlan>()
                 .Range(offset, offset + pageSize - 1)
                 .Get();
 
@@ -344,7 +366,7 @@ public partial class Database : IDatabase
     }
 
     // Rishi: Supabase activities queries. Other database methods are unchanged.
-    private static readonly HttpClient ActivityHttp = new();
+    private static readonly HttpClient _activityHttp = new();
 
     private async Task<HttpRequestMessage> CreateActivityRequestAsync(HttpMethod method, string route)
     {
@@ -364,7 +386,7 @@ public partial class Database : IDatabase
         string code = Uri.EscapeDataString(schoolLevel);
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activity_categories?select=id,school_level,name&school_level=eq.{code}&order=id.asc");
-        using var response = await ActivityHttp.SendAsync(request);
+        using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
         return JsonSerializer.Deserialize<List<ActivityCategory>>(json) ?? [];
     }
@@ -373,7 +395,7 @@ public partial class Database : IDatabase
     {
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activities?select=id,category_id,name,description&category_id=eq.{categoryId}&order=id.asc");
-        using var response = await ActivityHttp.SendAsync(request);
+        using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
         return JsonSerializer.Deserialize<List<ActivityItem>>(json) ?? [];
     }
@@ -388,7 +410,7 @@ public partial class Database : IDatabase
                 Encoding.UTF8, "application/json");
             request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
 
-            using var response = await ActivityHttp.SendAsync(request);
+            using var response = await _activityHttp.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
                 return ActivityError.NoError;
@@ -425,7 +447,7 @@ public partial class Database : IDatabase
             using var request = await CreateActivityRequestAsync(HttpMethod.Delete,
                 $"activities?id=eq.{activityId}&select=id");
             request.Headers.TryAddWithoutValidation("Prefer", "return=representation");
-            using var response = await ActivityHttp.SendAsync(request);
+            using var response = await _activityHttp.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
                 string error = await response.Content.ReadAsStringAsync();
