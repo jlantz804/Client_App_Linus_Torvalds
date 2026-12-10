@@ -73,4 +73,10 @@
 		<PackageReference Include="Supabase" Version="8.8.0" />
 	</ItemGroup>
 
+  <!-- Keep the student class libraries as separate assemblies.
+       The MAUI project's default Compile glob would otherwise include them twice. -->
+  <ItemGroup>
+    <Compile Remove="StudentModules\**\*.cs" />
+    <ProjectReference Include="StudentModules\APEStudentAI.BusinessLogic\APEStudentAI.BusinessLogic.csproj" />
+  </ItemGroup>
 </Project>

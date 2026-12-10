@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="APEStudentAI.App.Views.DrillCategoriesPage"
+             Title="Drills">
+    <Grid RowDefinitions="Auto,*" Padding="20" RowSpacing="16" BackgroundColor="#F5F7FA">
+        <VerticalStackLayout Spacing="4">
+            <Label Text="{Binding ActivityName}" FontSize="26" FontAttributes="Bold" TextColor="#111111" />
+            <Label Text="Choose what you’d like to explore" FontSize="15" TextColor="#667085" />
+        </VerticalStackLayout>
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Categories}" SelectionMode="Single" SelectionChanged="CategorySelected">
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Border Padding="18" Margin="0,0,0,12" Stroke="#D9E1E8" StrokeShape="RoundRectangle 14" BackgroundColor="White">
+                        <Grid ColumnDefinitions="60,*,24" ColumnSpacing="12">
+                            <Label Text="🏀" FontSize="34" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                                <Label Text="{Binding .}" FontSize="20" FontAttributes="Bold" TextColor="#171717" />
+                                <Label Text="Browse drills for this activity" FontSize="14" TextColor="#526579" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="30" TextColor="#526579" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

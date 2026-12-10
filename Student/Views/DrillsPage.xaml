@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="APEStudentAI.App.Views.DrillsPage"
+             Title="Drills">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="20" RowSpacing="14" Background="#F5F7FA">
+        <VerticalStackLayout Spacing="4">
+            <Label Text="{Binding ActivityName, StringFormat='{0} Drills'}" FontSize="26" FontAttributes="Bold" TextColor="#111111" />
+            <Label Text="Select a drill to see its instructions" FontSize="15" TextColor="#667085" />
+        </VerticalStackLayout>
+        <SearchBar Grid.Row="1" Placeholder="Search drills" TextChanged="SearchTextChanged" />
+        <Label Grid.Row="2" Text="{Binding ErrorMessage, StringFormat='Could not load drills: {0}'}" IsVisible="{Binding HasError}" TextColor="#B42318" FontSize="14" />
+        <ScrollView Grid.Row="3">
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Drills}">
+            <BindableLayout.ItemTemplate>
+                <DataTemplate>
+                    <Border Padding="16" Margin="0,0,0,12" Stroke="#D9E1E8" StrokeShape="RoundRectangle 14" Background="White">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="DrillTapped" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="56,*,24" ColumnSpacing="12">
+                            <Border Background="#E3F0FF" StrokeThickness="0" StrokeShape="RoundRectangle 12" WidthRequest="52" HeightRequest="52">
+                                <Label Text="🏀" FontSize="28" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                            </Border>
+                            <Label Grid.Column="1" Text="{Binding Name}" FontSize="18" FontAttributes="Bold" TextColor="#171717" VerticalOptions="Center" />
+                            <Label Grid.Column="2" Text="›" FontSize="30" TextColor="#526579" VerticalOptions="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </BindableLayout.ItemTemplate>
+                <Label Text="No drills match your search." HorizontalTextAlignment="Center" TextColor="#667085" IsVisible="{Binding HasNoDrills}" />
+            </VerticalStackLayout>
+        </ScrollView>
+        <ActivityIndicator Grid.Row="4" IsRunning="{Binding IsLoading}" IsVisible="{Binding IsLoading}" Color="#1464D2" />
+    </Grid>
+</ContentPage>

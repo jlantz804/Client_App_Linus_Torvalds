@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="APEStudentAI.App.Views.ActivityDetailPage" Title="Activity">
+    <ScrollView><VerticalStackLayout Padding="24" Spacing="16">
+        <Label Text="{Binding Activity.Name}" FontSize="30" FontAttributes="Bold" />
+        <Label Text="{Binding Activity.Description}" FontSize="17" />
+        <Border Stroke="#D9E1E8" StrokeShape="RoundRectangle 14" Padding="16"><VerticalStackLayout Spacing="10"><Label Text="Equipment" FontAttributes="Bold" /><Label Text="{Binding Activity.Equipment}" /><Label Text="Difficulty" FontAttributes="Bold" /><Label Text="{Binding Activity.Difficulty}" /></VerticalStackLayout></Border>
+        <Border Stroke="#D9E1E8" StrokeShape="RoundRectangle 14" Padding="16"><VerticalStackLayout Spacing="10"><Label Text="Matching drills" FontSize="20" FontAttributes="Bold" /><CollectionView ItemsSource="{Binding Activity.Drills}" SelectionMode="None"><CollectionView.ItemTemplate><DataTemplate><Label Text="{Binding ., StringFormat='•  {0}'}" FontSize="16" TextColor="#526579" Margin="0,2" /></DataTemplate></CollectionView.ItemTemplate></CollectionView></VerticalStackLayout></Border>
+        <Button Text="Back to activities" Clicked="BackClicked" />
+    </VerticalStackLayout></ScrollView>
+</ContentPage>
