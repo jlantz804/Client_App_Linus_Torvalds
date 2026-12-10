@@ -347,7 +347,7 @@ public partial class Database : IDatabase
     }
 
     // Rishi: Supabase activities queries. Other database methods are unchanged.
-    private static readonly HttpClient ActivityHttp = new();
+    private static readonly HttpClient _activityHttp = new();
 
     private async Task<HttpRequestMessage> CreateActivityRequestAsync(HttpMethod method, string route)
     {
@@ -367,7 +367,7 @@ public partial class Database : IDatabase
         string code = Uri.EscapeDataString(schoolLevel);
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activity_categories?select=id,school_level,name&school_level=eq.{code}&order=id.asc");
-        using var response = await ActivityHttp.SendAsync(request);
+        using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
         return JsonSerializer.Deserialize<List<ActivityCategory>>(json) ?? [];
     }
@@ -376,7 +376,7 @@ public partial class Database : IDatabase
     {
         using var request = await CreateActivityRequestAsync(HttpMethod.Get,
             $"activities?select=id,category_id,name,description&category_id=eq.{categoryId}&order=id.asc");
-        using var response = await ActivityHttp.SendAsync(request);
+        using var response = await _activityHttp.SendAsync(request);
         string json = await ReadActivityResponseAsync(response);
         return JsonSerializer.Deserialize<List<ActivityItem>>(json) ?? [];
     }
@@ -391,7 +391,7 @@ public partial class Database : IDatabase
                 Encoding.UTF8, "application/json");
             request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
 
-            using var response = await ActivityHttp.SendAsync(request);
+            using var response = await _activityHttp.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
                 return ActivityError.NoError;
@@ -428,7 +428,7 @@ public partial class Database : IDatabase
             using var request = await CreateActivityRequestAsync(HttpMethod.Delete,
                 $"activities?id=eq.{activityId}&select=id");
             request.Headers.TryAddWithoutValidation("Prefer", "return=representation");
-            using var response = await ActivityHttp.SendAsync(request);
+            using var response = await _activityHttp.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
                 string error = await response.Content.ReadAsStringAsync();
