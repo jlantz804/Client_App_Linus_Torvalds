@@ -17,7 +17,6 @@ public sealed class JoinLessonPage : ContentPage
     private readonly Label _message = new() { FontSize = 13, TextColor = Color.FromArgb("#A64232") };
     private readonly Label _title = new() { FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#18352B") };
     private readonly Label _details = new() { FontSize = 15, TextColor = Color.FromArgb("#46574E") };
-    private readonly Label _objectives = new() { FontSize = 16, TextColor = Color.FromArgb("#46574E") };
     private readonly VerticalStackLayout _lessonStructure = new() { Spacing = 10 };
     private readonly VerticalStackLayout _mediaSection = new() { Spacing = 9 };
     private readonly Image _lessonImage = new() { HeightRequest = 170, Aspect = Aspect.AspectFit };
@@ -25,6 +24,10 @@ public sealed class JoinLessonPage : ContentPage
     private readonly VerticalStackLayout _joinedContent = new() { Spacing = 10, IsVisible = false };
     // NEW: Lesson-specific teaching materials; never use the global catalog here.
     private readonly VerticalStackLayout _teacherContent = new() { Spacing = 12 };
+    // NEW: Read-only lesson progression shared across every student in the session.
+    private readonly VerticalStackLayout _progressSection = new() { Spacing = 8, IsVisible = false };
+    private readonly Label _progressLabel = new() { FontSize = 15, TextColor = Color.FromArgb("#18352B") };
+    private readonly ProgressBar _progressBar = new() { ProgressColor = Color.FromArgb("#216A50") };
     private readonly Button _joinButton = new() { Text = "Join Lesson", BackgroundColor = Color.FromArgb("#216A50"), TextColor = Colors.White };
     private readonly Button _refreshButton = new() { Text = "Refresh lesson", BackgroundColor = Color.FromArgb("#E8F5ED"), TextColor = Color.FromArgb("#216A50") };
     private readonly Button _differentLessonButton = new() { Text = "Join a different lesson", BackgroundColor = Colors.Transparent, TextColor = Color.FromArgb("#216A50") };
@@ -50,6 +53,10 @@ public sealed class JoinLessonPage : ContentPage
         _joinedContent.Children.Add(_details);
         // Display the lesson plan's structure before any teacher-authored materials.
         _joinedContent.Children.Add(_lessonStructure);
+        _progressSection.Children.Add(CreateHeading("3. Classroom activity progress"));
+        _progressSection.Children.Add(_progressLabel);
+        _progressSection.Children.Add(_progressBar);
+        _joinedContent.Children.Add(_progressSection);
         _joinedContent.Children.Add(_teacherContent);
         _mediaSection.Children.Add(CreateHeading("6. Lesson media"));
         _mediaSection.Children.Add(_lessonImage);
@@ -119,7 +126,7 @@ public sealed class JoinLessonPage : ContentPage
         }
     }
 
-    private async Task RestoreJoinedLessonAsync(Guid sessionId)
+    private async Task RestoreJoinedLessonAsync(Guid sessionId, bool preserveVisibleLesson = false)
     {
         _isLoading = true;
         _refreshButton.IsEnabled = false;
@@ -131,9 +138,17 @@ public sealed class JoinLessonPage : ContentPage
         }
         catch (Exception ex)
         {
-            // Keep the saved ID for retrying if the network is temporarily down.
-            ShowJoinForm();
-            _message.Text = $"Could not reopen your saved lesson: {ex.Message}. You can retry by reopening Lesson Plans or join another lesson.";
+            // NEW: A refresh error must not throw students out of their lesson.
+            // Keep the previously displayed content so they can retry without rejoining.
+            if (preserveVisibleLesson && _currentSessionId == sessionId && _joinedContent.IsVisible)
+                _message.Text = $"Refresh failed. Your last loaded lesson is still visible. Try again: {ex.Message}";
+            else
+            {
+                // A saved session may no longer be accessible after a full app restart.
+                // Do not delete the session ID solely because a network request failed.
+                ShowJoinForm();
+                _message.Text = $"Could not reopen your saved lesson: {ex.Message}. Reopen Join Lesson to retry, or enter a new code.";
+            }
         }
         finally
         {
@@ -149,7 +164,6 @@ public sealed class JoinLessonPage : ContentPage
         _currentSessionId = sessionId;
         _title.Text = lesson.LessonTitle;
         _details.Text = $"{lesson.SchoolLevel} · {lesson.Activity} · {lesson.DurationMinutes} minutes · {lesson.SessionStatus}";
-        _objectives.Text = lesson.Objectives;
         SetImage(_lessonImage, lesson.ImageUrl);
         SetImage(_lessonGif, lesson.GifUrl);
 
@@ -171,17 +185,45 @@ public sealed class JoinLessonPage : ContentPage
         }
         ShowLessonStructure(lesson, structure);
 
+        // NEW: The session checklist is the authoritative student lesson outline.
+        // Fall back to the original single-activity view for older sessions.
+        bool loadedChecklist = false;
+        bool checklistRequestFailed = false;
         try
         {
-            // This RPC returns only the selected lesson's teacher-created resources.
-            var content = await _lessons.GetJoinedTeacherContentAsync(sessionId);
-            ShowTeacherContent(content, lesson);
+            var checklist = await _lessons.GetStudentSessionActivitiesAsync(sessionId);
+            if (checklist.Activities.Count > 0)
+            {
+                ShowSessionActivityProgress(checklist);
+                _details.Text = $"{lesson.SchoolLevel} · {checklist.Activities.Count} selected activities · {lesson.DurationMinutes} minutes · {lesson.SessionStatus}";
+                loadedChecklist = true;
+            }
         }
         catch (Exception)
         {
-            _teacherContent.Children.Clear();
-            _teacherContent.Children.Add(CreateDescription(
-                "Teacher-created drills and equipment could not be loaded. Check the joined-teacher-content SQL migration."));
+            // Older deployments may not have the progression migration yet.
+            checklistRequestFailed = true;
+            _message.Text = "Classroom progress is temporarily unavailable. Keeping the last loaded activity list when possible.";
+        }
+
+        // A failed refresh should not erase progress successfully loaded earlier.
+        if (checklistRequestFailed && _progressSection.IsVisible && _teacherContent.Children.Count > 0)
+            return;
+
+        if (!loadedChecklist)
+        {
+            _progressSection.IsVisible = false;
+            try
+            {
+                var content = await _lessons.GetJoinedTeacherContentAsync(sessionId);
+                ShowTeacherContent(content, lesson);
+            }
+            catch (Exception)
+            {
+                _teacherContent.Children.Clear();
+                _teacherContent.Children.Add(CreateDescription(
+                    "Teacher-created drills and equipment could not be loaded. Check the joined-teacher-content SQL migration."));
+            }
         }
     }
 
@@ -203,7 +245,8 @@ public sealed class JoinLessonPage : ContentPage
 
         var objectivesCard = CreateCard();
         objectivesCard.Children.Add(CreateHeading("2. Learning objectives"));
-        objectivesCard.Children.Add(_objectives);
+        // Create a fresh label on every refresh to avoid reparenting MAUI controls.
+        objectivesCard.Children.Add(CreateDescription(lesson.Objectives));
         _lessonStructure.Children.Add(objectivesCard);
     }
 
@@ -211,7 +254,7 @@ public sealed class JoinLessonPage : ContentPage
     {
         if (_isLoading || _currentSessionId is not Guid sessionId)
             return;
-        await RestoreJoinedLessonAsync(sessionId);
+        await RestoreJoinedLessonAsync(sessionId, preserveVisibleLesson: true);
     }
 
     private void OnDifferentLessonClicked(object? sender, EventArgs e)
@@ -222,6 +265,7 @@ public sealed class JoinLessonPage : ContentPage
         _code.Text = string.Empty;
         _teacherContent.Children.Clear();
         _lessonStructure.Children.Clear();
+        _progressSection.IsVisible = false;
         ShowJoinForm();
         _message.Text = "Enter a new code to join a different lesson.";
     }
@@ -231,6 +275,57 @@ public sealed class JoinLessonPage : ContentPage
         _joinForm.IsVisible = true;
         _joinedContent.IsVisible = false;
         _pageHeading.Text = "Join your teacher's lesson";
+    }
+
+    // NEW: Show teacher-selected activities in order, with live completion status.
+    // Students can view progression but cannot mark items complete.
+    private void ShowSessionActivityProgress(Client_App.LessonSessionActivityList checklist)
+    {
+        _teacherContent.Children.Clear();
+        var total = checklist.Activities.Count;
+        var completed = checklist.Activities.Count(activity => activity.Completed);
+        var percentage = total == 0 ? 0 : (int)Math.Round(completed * 100.0 / total);
+        _progressLabel.Text = $"{completed} of {total} activities completed ({percentage}%)";
+        _progressBar.Progress = total == 0 ? 0 : (double)completed / total;
+        _progressSection.IsVisible = true;
+
+        _teacherContent.Children.Add(CreateHeading("4. Today's lesson activities"));
+        foreach (var activity in checklist.Activities)
+        {
+            var card = CreateCard();
+            card.Children.Add(CreateHeading(
+                $"{(activity.Completed ? "✓" : "○")} {activity.Position}. {activity.Name}"));
+            card.Children.Add(CreateDescription(activity.Completed ? "Completed" : "Not completed yet"));
+            if (!string.IsNullOrWhiteSpace(activity.Description))
+                card.Children.Add(CreateDescription(activity.Description));
+
+            if (activity.Drills.Count > 0)
+                card.Children.Add(CreateHeading("Practice drills"));
+            foreach (var drill in activity.Drills)
+            {
+                card.Children.Add(CreateDescription($"Drill: {drill.Name}"));
+                if (!string.IsNullOrWhiteSpace(drill.Description))
+                    card.Children.Add(CreateDescription(drill.Description));
+                for (var i = 0; i < drill.Steps.Count; i++)
+                    card.Children.Add(CreateDescription($"{i + 1}. {drill.Steps[i]}"));
+                AddRemoteImage(card, drill.ImageUrl);
+                AddMediaLink(card, "Open drill video", drill.VideoUrl);
+            }
+
+            if (activity.Equipment.Count > 0)
+                card.Children.Add(CreateHeading("Equipment adaptations"));
+            foreach (var equipment in activity.Equipment)
+            {
+                card.Children.Add(CreateDescription($"Equipment: {equipment.Name}"));
+                if (!string.IsNullOrWhiteSpace(equipment.Description))
+                    card.Children.Add(CreateDescription(equipment.Description));
+                if (!string.IsNullOrWhiteSpace(equipment.Steps))
+                    card.Children.Add(CreateDescription(equipment.Steps));
+                AddRemoteImage(card, equipment.ImageUrl);
+            }
+
+            _teacherContent.Children.Add(card);
+        }
     }
 
     // NEW: Display only the teacher-owned activity referenced by this lesson plan.
