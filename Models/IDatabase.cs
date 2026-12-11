@@ -9,7 +9,7 @@ public interface IDatabase
     ObservableCollection<ActivityItemSubcategory> Subcategories { get; }
     public Task SelectAllDrills();
     public Task<DrillError> InsertDrill(Drill drillToInsert);
-    Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, string drillName, string description, string image, string video, List<string> steps, bool locked);
+    Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, long? subcategoryId, string? subcategoryName, string drillName, string description, string? image, string? video, List<string> steps, bool locked);
     public Task<DrillError> DeleteDrill(Drill drillToDelete);
     public Task<ActivityError> InsertSubcategory(ActivityItemSubcategory subcategory);
     public Task<EquipmentModificationError> InsertEquipmentModification(EquipmentModification modification);

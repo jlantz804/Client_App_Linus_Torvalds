@@ -35,7 +35,7 @@ public sealed class Drill : BaseModel
     }
 
     [JsonIgnore]
-    public string SubcategoryName { get; set; } = string.Empty;
+    public string? SubcategoryName { get; set; } = string.Empty;
 
     // Display only: lets the add-drill form remember which category was picked
     [JsonIgnore]
@@ -97,11 +97,13 @@ public sealed class Drill : BaseModel
     {
     }
 
-    public Drill(long? activityId, string activityName, string name, string description,
+    public Drill(long? activityId, string activityName, long? subcategoryId, string? subcategoryName, string name, string description,
                  string? image, string? video, List<string> steps, Boolean locked, string user)
     {
         ActivityId = activityId;
         ActivityName = activityName;
+        SubcategoryId = subcategoryId;
+        SubcategoryName = subcategoryName;
         Name = name;
         Description = description;
         ImageUrl = image;
