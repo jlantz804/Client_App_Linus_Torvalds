@@ -208,37 +208,55 @@ public class BusinessLogic
     }
 
     // Alex Equipment modification methods
+    /*
+    This method gets passed in the values for an equipment modification and returns a Task<EquipmentModificationError> object.
+    It gets this new object by creating an equipment modification and assigning its properties the new values that were passed in.
+    It gets the task object from calling the InsertEquipmentModification in the Database class. 
+    */
     public async Task<EquipmentModificationError> AddEquipmentModification(ActivityItem activity,
     string name, string description, string image, string steps, bool locked)
     {
-        EquipmentModification modification = new EquipmentModification();
+        EquipmentModification modification = new EquipmentModification(); // create a new equipment modification object called modification
 
-        modification.ActivityId = activity.Id;
-        modification.Name = name;
-        modification.Description = description;
-        modification.Image = image;
-        modification.Steps = steps;
-        modification.Locked = locked;
+        modification.ActivityId = activity.Id; // asign passed in activity id to modificaiton's activityId value
+        modification.Name = name; // assign passed in name value to modification's Name value
+        modification.Description = description; // assign passed in description to modification's Description value
+        modification.Image = image; // assign passed in image value to modificaiton's Image value
+        modification.Steps = steps; // assign passed in steps value to modification's Steps value
+        modification.Locked = locked; // assign passed in locked value to modification's Locked value
 
-        return await Database.InsertEquipmentModification(modification);
+        return await Database.InsertEquipmentModification(modification); // return the Tasks<EquipmentModifcationError> from calling the 
+                                                                         // InsertEquipmentModification method from the database class
     }
 
+    /*
+    This method returns a Task<ObservableCollection><EquipmentModification>> object. This value is the result of calling
+    the GetEquipmentModificationAsync from the Databsae class.
+    */
     public Task<ObservableCollection<EquipmentModification>> GetEquipmentModificationsAsync()
     {
-        return Database.GetEquipmentModificationsAsync();
+        return Database.GetEquipmentModificationsAsync(); // call the GetEquipmentModificationAsync method from the Database class
     }
 
+    /*
+    This method gets passed in an EquipmentModification object, and returns a Task<EquipmentModificationError>. This is the result
+    of calling the DeleteEquipmentModificationAsync from the Database class, passing in the EquipmentModification object
+    */
     public Task<EquipmentModificationError> DeleteEquipmentModificationsAsync(EquipmentModification modification)
     {
-        return Database.DeleteEquipmentModificationsAsync(modification);
+        return Database.DeleteEquipmentModificationsAsync(modification); // Calls the DeleteEquipmentModificationsAsync method from the database clas
+                                                                         // passing in the modification
     }
-
+    /* This method updates the values of a current EquipmentModification object. It is passed in all the needed values for an EquipmentModificiation object, 
+    and creates an EquipmentModification object called modification, and assigns the passed in values to the modification properties. It then calls the 
+    UpdateEquipmentModificationAsync method from the Database class passing the new EquipmentModification object.
+    */
     public Task<EquipmentModificationError> UpdateEquipmentModificationAsync(long id, ActivityItem activity,
     string name, string description, string image, string steps, bool locked)
     {
-        EquipmentModification modification = new EquipmentModification();
+        EquipmentModification modification = new EquipmentModification(); // creates a new EquipmentModification called modification
 
-        modification.Id = id;
+        modification.Id = id; // 
         modification.ActivityId = activity.Id;
         modification.Name = name;
         modification.Description = description;
