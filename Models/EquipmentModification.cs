@@ -17,6 +17,7 @@ public sealed class EquipmentModification : BaseModel
 
     [Column("image")]
     public string Image { get; set; } = "";
+    
 
     [Column("description")]
     public string Description { get; set; } = "";

@@ -293,75 +293,89 @@ public partial class Database : IDatabase
     }
 
     //Alex Method for EquipmentModification
+    /*
+    This gets passed in an EquipmentModification called modification, and inserts it into the database and returns
+    a Task containing an EquipmentModificationError
+    */
     public async Task<EquipmentModificationError> InsertEquipmentModification(EquipmentModification modification)
     {
         try
         {
-            await InitializeClientAsync();
-            await _client.From<EquipmentModification>().Insert(modification);
+            await InitializeClientAsync(); // initializes the client
+            await _client.From<EquipmentModification>().Insert(modification); // inserts the modification into the EquipmentModification table and
         }
-        catch (Exception ex)
+        catch (Exception ex) // catches any potential exceptions
         {
-            Console.WriteLine($"Insert failed: {ex}");
-            if (ex.Message.Contains("already exists") || ex.Message.Contains("duplicate key"))
+            Console.WriteLine($"Insert failed: {ex}"); // prints the caught exception
+            if (ex.Message.Contains("already exists") || ex.Message.Contains("duplicate key")) // checks if the exception contains alreadyy exists or duplication key
             {
-                return EquipmentModificationError.DuplicateEquipmentModiifcation;
+                return EquipmentModificationError.DuplicateEquipmentModiifcation; // returns a EquipmentModificationError called DuplicateEquipmentModifcation
             }
 
-            return EquipmentModificationError.DBAdditionError;
+            return EquipmentModificationError.DBAdditionError; // returns an EquipmentModificationError called DBAdditionError
         }
-        return EquipmentModificationError.NoError;
+        return EquipmentModificationError.NoError; // returns an EquipmentModificationEror called NoError
     }
 
+    /*
+    This method returns an Task containing an ObservableCollection of EquipmentModifications 
+    */ 
     public async Task<ObservableCollection<EquipmentModification>> GetEquipmentModificationsAsync()
     {
-        await InitializeClientAsync();
+        await InitializeClientAsync(); // initializes the client
 
-        var response = await _client.From<EquipmentModification>().Get();
-
-        return new ObservableCollection<EquipmentModification>(response.Models);
+        var response = await _client.From<EquipmentModification>().Get(); // Get all the equipment modifiations in the equipmentModification table
+                                                                          // and save into a variable called response
+        return new ObservableCollection<EquipmentModification>(response.Models); // returns a new Observable collection containing an EquipmentModification object from response.Models
     }
 
+    /*
+    This method gets passed in an EquipmentModification object, and deletes it from the EquipmentModification table, and returns a Task
+    containing an EquipmentModificationError.
+    */
     public async Task<EquipmentModificationError> DeleteEquipmentModificationsAsync(EquipmentModification modification)
     {
         try
         {
-            await InitializeClientAsync();
+            await InitializeClientAsync(); // initializes the client
 
-            var response = await _client.From<EquipmentModification>().Delete(modification);
+            var response = await _client.From<EquipmentModification>().Delete(modification); // Deletes the modification from the EquipmentModification table and assigns it the variable response
 
-            if(response.Models.Count == 0)
+            if(response.Models.Count == 0) // checks if response contains no rows
             {
-                return EquipmentModificationError.NoRowDeleted;
+                return EquipmentModificationError.NoRowDeleted; // returns an EquipmentModificationError called NoRowDeleted
             }
-            return EquipmentModificationError.NoError;
+            return EquipmentModificationError.NoError; // returns an EquipmentModiifcationError called NoError
         }
-        catch (Exception ex)
+        catch (Exception ex) // catches a potential exception
         {
-            Console.WriteLine($"Deletion failed: {ex}");
-            return EquipmentModificationError.DBDeleteError;
+            Console.WriteLine($"Deletion failed: {ex}"); // prints the caught exception
+            return EquipmentModificationError.DBDeleteError; // returns an EquipmentModificationError called DBDeleteError
         }
     }
 
+    /*
+    This method gets passed in an EquipmentModification object called modification, and updates it
+    */
     public async Task<EquipmentModificationError> UpdateEquipmentModificationAsync(EquipmentModification modification)
     {
         try
         {
-            await InitializeClientAsync();
+            await InitializeClientAsync(); // initialize the client
 
-            var response = await _client.From<EquipmentModification>().Update(modification);
+            var response = await _client.From<EquipmentModification>().Update(modification); // from the Equipment modification updates the modification and assigns it to response variable
 
-            if(response.Models.Count == 0)
+            if(response.Models.Count == 0) // checks if no response contains no rows
             {
-                return EquipmentModificationError.EditError;
+                return EquipmentModificationError.EditError; // returns an EquipmentModificationError called EditError
             }
 
-            return EquipmentModificationError.NoError;
+            return EquipmentModificationError.NoError; // retursn an EquipmentModificationError called NoError
         }
-        catch(Exception ex)
+        catch(Exception ex) // catches a potential exception
         {
-            Console.WriteLine($"Edit failed: {ex}");
-            return EquipmentModificationError.EditError;
+            Console.WriteLine($"Edit failed: {ex}"); // prints the exception caught
+            return EquipmentModificationError.EditError; // returns an EquipmentModificationError called EditError
         }
     }
 
