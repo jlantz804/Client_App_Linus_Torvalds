@@ -10,6 +10,8 @@ public partial class LessonPlans : ContentPage
 {
     private readonly Lessons _lessons;
     private readonly SupabaseService _supabase;
+    // NEW: Joins and participant roster use controlled Supabase RPCs.
+    private readonly LessonSessionService _lessonSessions;
     public string? SchoolLevel { get; set; }
     private LessonPlan? _editingPlan;
     private FileResult? _pendingImage;
@@ -46,6 +48,7 @@ public partial class LessonPlans : ContentPage
     {
         _lessons = new Lessons(database);
         _supabase = supabase;
+        _lessonSessions = new LessonSessionService(supabase);
         InitializeComponent();
         BindingContext = this;
         SchoolLevelPicker.ItemsSource = _lessons.SchoolLevels.ToArray();
@@ -462,7 +465,10 @@ public partial class LessonPlans : ContentPage
         int requestVersion = ++_activityRequestVersion;
         ActivityPicker.ItemsSource = Array.Empty<string>();
         ActivityPicker.SelectedIndex = -1;
-        if (string.IsNullOrWhiteSpace(schoolLevel)) return;
+        if (string.IsNullOrWhiteSpace(schoolLevel))
+        {
+            return;
+        }
 
         try
         {
@@ -528,6 +534,7 @@ public partial class LessonPlans : ContentPage
         foreach (var plan in plans)
         {
             plan.CanManageLock = isAdmin || string.Equals(currentUser, plan.CreatedBy, StringComparison.Ordinal);
+            plan.CanStartLesson = string.Equals(currentUser, plan.CreatedBy, StringComparison.Ordinal);
             plan.CanEditOrDelete = !plan.Locked || plan.CanManageLock;
         }
 
@@ -574,6 +581,42 @@ public partial class LessonPlans : ContentPage
         }
 
         PlanCountLabel.Text = _lessons.ConnectionStatus;
+    }
+
+    // NEW: Teachers can start a session only for lesson plans they own.
+    private async void OnStartLessonClicked(object? sender, EventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
+        try
+        {
+            var session = await _lessonSessions.StartLessonAsync(plan.Id);
+            await Shell.Current.GoToAsync($"{nameof(LessonRosterPage)}?sessionId={session.Id:D}");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Unable to start lesson", ex.Message, "OK");
+        }
+    }
+
+    // NEW: Open the latest active lesson session (or most recent completed one).
+    private async void OnViewRosterClicked(object? sender, EventArgs e)
+    {
+        if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
+        try
+        {
+            var sessions = await _lessonSessions.GetSessionsForPlanAsync(plan.Id);
+            var session = sessions.FirstOrDefault(s => s.Status == "active") ?? sessions.FirstOrDefault();
+            if (session is null)
+            {
+                await DisplayAlertAsync("No session yet", "Start this lesson first to generate a join code.", "OK");
+                return;
+            }
+            await Shell.Current.GoToAsync($"{nameof(LessonRosterPage)}?sessionId={session.Id:D}");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Unable to view roster", ex.Message, "OK");
+        }
     }
 
     private void ShowValidation(string message)

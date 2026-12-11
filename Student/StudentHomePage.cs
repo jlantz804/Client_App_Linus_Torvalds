@@ -215,6 +215,13 @@ public sealed class StudentHomePage : ContentPage
 
     private static async Task OpenSectionAsync(string section)
     {
+        // NEW: Open the live classroom join screen, not the old prototype catalog.
+        if (section == "lessons")
+        {
+            await Shell.Current.GoToAsync(StudentRoutes.JoinLesson);
+            return;
+        }
+
         if (section == "activities")
         {
             await Shell.Current.GoToAsync(StudentRoutes.Activities);

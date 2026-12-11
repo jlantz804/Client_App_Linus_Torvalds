@@ -5,6 +5,8 @@ public static class StudentRoutes
 {
     public const string Selection = "StudentSchoolSelectionPage";
     public const string Home = "StudentHomePage";
+    // NEW: Student classroom-code entry.
+    public const string JoinLesson = "StudentJoinLessonPage";
     public const string Catalog = "StudentCatalogPage";
     public const string Activities = "StudentActivitiesPage";
     public const string ActivityDetail = "StudentActivityDetailPage";
