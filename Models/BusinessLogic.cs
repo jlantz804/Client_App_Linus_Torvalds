@@ -88,16 +88,39 @@ public class BusinessLogic
         return ActivityError.NoError;
     }
 
+    // All activities for a school level, across its categories
+    public async Task<List<ActivityItem>> GetActivitiesBySchoolAsync(string schoolCode)
+    {
+        var activities = new List<ActivityItem>();
+        foreach (ActivityCategory category in await GetActivityCategoriesAsync(schoolCode))
+        {
+            activities.AddRange(await GetActivitiesByCategoryAsync(category.Id));
+        }
+        return activities.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Subcategories come from the cache that SelectAllDrills already loads, so no new query
+    public List<ActivityItemSubcategory> GetSubcategoriesForActivity(long activityId)
+    {
+        return Subcategories
+            .Where(s => s.ActivityId == activityId)   // use your model's real FK property name
+            .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    // Separate list for the "New activity" form rows
+    public ObservableCollection<ActivityItemSubcategory> NewSubcategories { get; } = new();
+
     /* Calls InsertDrill in Database but also validates the values input when creating
     a drill and checks the link entered for an image or video */
-    public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
+    public async Task<DrillError> AddDrill(ActivityItem activity, ActivityItemSubcategory? subcategory, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
         DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
-            return await Database.InsertDrill(new Drill(activity.Id ,activity.Name, name, description, image, video, steps, locked, user));
+            return await Database.InsertDrill(new Drill(activity.Id ,activity.Name, subcategory?.Id, subcategory?.Name, name, description, image, video, steps, locked, user));
         }
         else
         {
@@ -108,7 +131,7 @@ public class BusinessLogic
     /* Calls UpdateDrill in Database but also validates the values input/changed when
     editing a drill and checks the link entered for an image and video and validates
     that the user can edit a drill based on their access */
-    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String currentUser)
+    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, ActivityItemSubcategory? subcategory, String name, String description,  String image, String video, List<string> steps, Boolean locked, String currentUser)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
@@ -120,7 +143,7 @@ public class BusinessLogic
         if (fieldsValid == DrillError.NoError)
         {
             return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name, 
-                name, description, image, video, steps, locked);
+                subcategory?.Id, subcategory?.Name, name, description, image, video, steps, locked);
         }
         else
         {

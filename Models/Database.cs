@@ -75,7 +75,6 @@ public partial class Database : IDatabase
             var activityNames = activities.ToDictionary(a => a.Id, a => a.Name);
             var subcatNames = subcategories.ToDictionary(s => s.Id, s => s.Name);
            
-
             var names = activities.ToDictionary(a => a.Id, a => a.Name); // uses Dictionary to get relating activity name from id
 
             Activities.Clear();
@@ -117,6 +116,7 @@ public partial class Database : IDatabase
                 var addedDrill = response.Models.First();
                 // get other values that aren't input to the addedDrill
                 addedDrill.ActivityName = drillToInsert.ActivityName;
+                addedDrill.SubcategoryName = drillToInsert.SubcategoryName;
                 Drills.Add(addedDrill); // adds to ObservableCollection
             }
             else
@@ -135,8 +135,8 @@ public partial class Database : IDatabase
     /* Updates the drillToEdit with the input from the user creates a new Drill
     to pass into Supabase with all the changed or unchanged values as well as add
     to the Drills ObservableCollection the updated drill */
-    public async Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName,
-        string drillName, string description, string? image, string? video, List<string> steps, bool locked)
+    public async Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, long? subcategoryId, 
+        string? subcategoryName, string drillName, string description, string? image, string? video, List<string> steps, bool locked)
     {
         try
         {
@@ -145,6 +145,8 @@ public partial class Database : IDatabase
             {
                 DrillId = drillToEdit.DrillId,
                 ActivityId = activityId,
+                SubcategoryId = subcategoryId,
+                SubcategoryName = subcategoryName,
                 Name = drillName.Trim(),
                 Description = description.Trim(),
                 ImageUrl = string.IsNullOrWhiteSpace(image) ? null : image.Trim(),
@@ -159,6 +161,7 @@ public partial class Database : IDatabase
                 var updatedDrill = response.Models.First();
                 // gets other values that aren't user input from existing Drill
                 updatedDrill.ActivityName = activityName;
+                updatedDrill.SubcategoryName = subcategoryName;
                 updatedDrill.SchoolLevel = drillToEdit.SchoolLevel;
                 updatedDrill.CreatedBy = drillToEdit.CreatedBy;
 
