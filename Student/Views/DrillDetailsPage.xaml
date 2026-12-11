@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="APEStudentAI.App.Views.DrillDetailsPage"
+             Title="Drill details">
+    <ScrollView BackgroundColor="#F5F7FA">
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <Label Text="{Binding Drill.Name}" FontSize="24" FontAttributes="Bold" TextColor="#111111" />
+            <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" BackgroundColor="#111111" HeightRequest="220" Padding="0">
+                <Grid>
+                    <WebView Source="{Binding VideoSource}" IsVisible="{Binding HasVideo}" />
+                    <Label Text="🏀" FontSize="76" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" IsVisible="{Binding HasNoDrillImage}" />
+                    <Image Source="{Binding DrillImage}" Aspect="AspectFit" IsVisible="{Binding HasDrillImage}" IsAnimationPlaying="{Binding IsDrillImageAnimated}" />
+                </Grid>
+            </Border>
+            <Border Stroke="#D9E1E8" StrokeShape="RoundRectangle 14" Padding="14" BackgroundColor="White">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Description" FontSize="16" FontAttributes="Bold" TextColor="#171717" />
+                    <Label Text="{Binding Drill.Description}" FontSize="14" TextColor="#526579" LineBreakMode="WordWrap" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Stroke="#C6DFFF" StrokeShape="RoundRectangle 14" Padding="14" BackgroundColor="#EAF4FF">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Step-by-step instructions" FontSize="17" FontAttributes="Bold" TextColor="#171717" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Steps}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Grid ColumnDefinitions="32,*" ColumnSpacing="10" Padding="0,2">
+                                    <Border WidthRequest="28" HeightRequest="28" StrokeThickness="0" StrokeShape="Ellipse" BackgroundColor="#1464D2">
+                                        <Label Text="{Binding Number}" FontSize="14" TextColor="White" FontAttributes="Bold" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+                                    </Border>
+                                    <Label Grid.Column="1" Text="{Binding Text}" FontSize="15" TextColor="#263445" VerticalOptions="Center" LineBreakMode="WordWrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

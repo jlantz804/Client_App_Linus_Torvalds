@@ -44,6 +44,20 @@ public partial class TeacherSignInPage : ContentPage
         }
     }
 
+    // Students do not use teacher sign-in. They get read-only pages.
+    private async void OnOpenStudentViewClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            APEStudentAI.App.StudentModeSession.IsTeacherPreview = false;
+            await Shell.Current.GoToAsync($"//StudentSection/{APEStudentAI.App.StudentRoutes.Selection}");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Student View", ex.Message, "OK");
+        }
+    }
+
     private void OnCreateAccountClicked(object? sender, EventArgs e)
     {
         CreateNameEntry.Text = string.Empty;

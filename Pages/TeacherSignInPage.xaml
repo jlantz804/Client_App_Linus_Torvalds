@@ -55,6 +55,15 @@
                 Clicked="OnSignInClicked" />
 
             <Button
+                Text="Continue as Student"
+                FontSize="16"
+                BackgroundColor="#E8F5ED"
+                TextColor="#216A50"
+                CornerRadius="10"
+                HeightRequest="52"
+                Clicked="OnOpenStudentViewClicked" />
+
+            <Button
                 Text="Create account"
                 FontSize="15"
                 TextColor="#1464D2"

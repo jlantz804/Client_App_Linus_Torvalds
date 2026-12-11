@@ -84,6 +84,35 @@ public partial class DestinationPage : ContentPage
         }
     }
 
+    // Rishi: Open the real student screens without leaving the teacher app.
+    private async void OnPreviewStudentClicked(object? sender, EventArgs e)
+    {
+        string studentSchoolLevel = SchoolLevel switch
+        {
+            "Elementary" or "Elementary School" => "Elementary School",
+            "Middle School" => "Middle School",
+            "High School" => "High School",
+            _ => string.Empty
+        };
+
+        if (string.IsNullOrWhiteSpace(studentSchoolLevel))
+        {
+            await DisplayAlertAsync("Select school", "Choose a school level first.", "OK");
+            return;
+        }
+
+        try
+        {
+            APEStudentAI.App.StudentModeSession.IsTeacherPreview = true;
+            await APEStudentAI.App.StudentHomePage.SetSchoolLevelAndNavigateAsync(studentSchoolLevel);
+        }
+        catch (Exception ex)
+        {
+            APEStudentAI.App.StudentModeSession.IsTeacherPreview = false;
+            await DisplayAlertAsync("Student Preview", ex.Message, "OK");
+        }
+    }
+
     // For EquipmentModifications ALEX
     private async void OnEquipmentClicked(object? sender, EventArgs e)
     {

@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Client_App.Models;
 
+// Work Week: Summarizes each school level's save result so the UI can report partial success.
 // Rishi: Saving to multiple levels can partially succeed if one request fails.
 public sealed record ActivityBatchResult(
     IReadOnlyList<string> Added,
@@ -14,16 +15,21 @@ public sealed record ActivityBatchResult(
     {
         get
         {
+            // Work Week: Collect human-readable outcomes for the Add Activity confirmation.
             var messages = new List<string>();
+            // Work Week: Include the levels where the database insert succeeded.
             if (Added.Count > 0) {
                 messages.Add("Added to: " + string.Join(", ", Added));
             }
+            // Work Week: Report names that already existed rather than treating them as new inserts.
             if (AlreadyExists.Count > 0) {
                 messages.Add("Already existed in: " + string.Join(", ", AlreadyExists));
             }
+            // Work Week: Describe levels that failed validation or database writes.
             if (Failed.Count > 0) {
                 messages.Add("Could not save: " + string.Join("; ", Failed));
             }
+            // Work Week: Display each outcome group on its own line in the popup.
             return string.Join("\n", messages);
         }
     }
@@ -196,8 +202,7 @@ public class BusinessLogic
         url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
         url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
     
-    /* Checks all the values for a drill to make sure that they are valid and returns an
-    DrillError related to the error */
+    // Validate drill fields before saving.
     private DrillError DrillFieldsValid(string name, string description, string image, string video, List<string> steps)
     {
         if (name.Length == 0)
@@ -232,37 +237,55 @@ public class BusinessLogic
     }
 
     // Alex Equipment modification methods
+    /*
+    This method gets passed in the values for an equipment modification and returns a Task<EquipmentModificationError> object.
+    It gets this new object by creating an equipment modification and assigning its properties the new values that were passed in.
+    It gets the task object from calling the InsertEquipmentModification in the Database class. 
+    */
     public async Task<EquipmentModificationError> AddEquipmentModification(ActivityItem activity,
     string name, string description, string image, string steps, bool locked)
     {
-        EquipmentModification modification = new EquipmentModification();
+        EquipmentModification modification = new EquipmentModification(); // create a new equipment modification object called modification
 
-        modification.ActivityId = activity.Id;
-        modification.Name = name;
-        modification.Description = description;
-        modification.Image = image;
-        modification.Steps = steps;
-        modification.Locked = locked;
+        modification.ActivityId = activity.Id; // asign passed in activity id to modificaiton's activityId value
+        modification.Name = name; // assign passed in name value to modification's Name value
+        modification.Description = description; // assign passed in description to modification's Description value
+        modification.Image = image; // assign passed in image value to modificaiton's Image value
+        modification.Steps = steps; // assign passed in steps value to modification's Steps value
+        modification.Locked = locked; // assign passed in locked value to modification's Locked value
 
-        return await Database.InsertEquipmentModification(modification);
+        return await Database.InsertEquipmentModification(modification); // return the Tasks<EquipmentModifcationError> from calling the 
+                                                                         // InsertEquipmentModification method from the database class
     }
 
+    /*
+    This method returns a Task<ObservableCollection><EquipmentModification>> object. This value is the result of calling
+    the GetEquipmentModificationAsync from the Databsae class.
+    */
     public Task<ObservableCollection<EquipmentModification>> GetEquipmentModificationsAsync()
     {
-        return Database.GetEquipmentModificationsAsync();
+        return Database.GetEquipmentModificationsAsync(); // call the GetEquipmentModificationAsync method from the Database class
     }
 
+    /*
+    This method gets passed in an EquipmentModification object, and returns a Task<EquipmentModificationError>. This is the result
+    of calling the DeleteEquipmentModificationAsync from the Database class, passing in the EquipmentModification object
+    */
     public Task<EquipmentModificationError> DeleteEquipmentModificationsAsync(EquipmentModification modification)
     {
-        return Database.DeleteEquipmentModificationsAsync(modification);
+        return Database.DeleteEquipmentModificationsAsync(modification); // Calls the DeleteEquipmentModificationsAsync method from the database clas
+                                                                         // passing in the modification
     }
-
+    /* This method updates the values of a current EquipmentModification object. It is passed in all the needed values for an EquipmentModificiation object, 
+    and creates an EquipmentModification object called modification, and assigns the passed in values to the modification properties. It then calls the 
+    UpdateEquipmentModificationAsync method from the Database class passing the new EquipmentModification object.
+    */
     public Task<EquipmentModificationError> UpdateEquipmentModificationAsync(long id, ActivityItem activity,
     string name, string description, string image, string steps, bool locked)
     {
-        EquipmentModification modification = new EquipmentModification();
+        EquipmentModification modification = new EquipmentModification(); // creates a new EquipmentModification called modification
 
-        modification.Id = id;
+        modification.Id = id; // 
         modification.ActivityId = activity.Id;
         modification.Name = name;
         modification.Description = description;
@@ -274,31 +297,45 @@ public class BusinessLogic
     }
     // Rishi: Add the same named activity to each chosen school level.
     // Existing schema has one category per level, so each level gets a separate row.
+    // Work Week: Allow one activity name to be saved against several school levels.
     public async Task<ActivityBatchResult> AddActivityToLevelsAsync(
         string? name,
         IEnumerable<string> schoolLevels,
         string? elementaryCategory)
     {
+        // Work Week: Track successful inserts separately for the confirmation message.
         var added = new List<string>();
+        // Work Week: Track pre-existing activities to avoid reporting duplicate saves as success.
         var duplicates = new List<string>();
+        // Work Week: Track errors per level instead of stopping the entire batch.
         var failed = new List<string>();
+        // Work Week: Remove leading or trailing spaces from the entered activity name.
         string cleanName = name?.Trim() ?? string.Empty;
 
+        // Work Week: Reject blank or overly long names before any database requests.
         if (cleanName.Length == 0 || cleanName.Length > 100)
         {
+            // Work Week: Explain the invalid name to the teacher.
             failed.Add("Activity name must be between 1 and 100 characters.");
+            // Work Week: Return the validation result without making writes.
             return new ActivityBatchResult(added, duplicates, failed);
         }
 
+        // Work Week: Remove duplicate level selections without making the comparison case-sensitive.
         var levels = schoolLevels.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        // Work Week: An activity must be assigned to at least one school level.
         if (levels.Length == 0)
         {
+            // Work Week: Explain that a school selection is required.
             failed.Add("Select at least one school level.");
+            // Work Week: Return immediately because there are no destination levels.
             return new ActivityBatchResult(added, duplicates, failed);
         }
 
+        // Work Week: Process each chosen level independently so partial saves are possible.
         foreach (string level in levels)
         {
+            // Work Week: Translate internal level codes into teacher-friendly labels.
             string displayLevel = level switch
             {
                 "elementary" => "Elementary",
@@ -307,102 +344,144 @@ public class BusinessLogic
                 _ => level
             };
 
+            // Work Week: Resolve the activity category separately for each school level.
             string? categoryName = level switch
             {
+                // Work Week: Elementary schools use the category chosen in the popup.
                 "elementary" => elementaryCategory,
+                // Work Week: Middle and high school activities use the shared sports category name.
                 "middle" or "high" => "Sports & Activities",
                 _ => null
             };
+            // Work Week: Skip this level if the category could not be determined.
             if (string.IsNullOrWhiteSpace(categoryName))
             {
+                // Work Week: Record the reason the level cannot be saved.
                 failed.Add($"{displayLevel}: choose a valid category");
+                // Work Week: Continue to the remaining selected school levels.
                 continue;
             }
 
+            // Work Week: Isolate failures to one school level so other saves can still finish.
             try
             {
+                // Work Week: Load this level's available activity categories from Supabase.
                 var categories = await GetActivityCategoriesAsync(level);
+                // Work Week: Find the requested category by name without case sensitivity.
                 var target = categories.FirstOrDefault(c =>
                     string.Equals(c.Name, categoryName, StringComparison.OrdinalIgnoreCase));
+                // Work Week: Prevent inserts when the expected category is not in the database.
                 if (target is null)
                 {
+                    // Work Week: Include the missing category in the batch failure summary.
                     failed.Add($"{displayLevel}: category '{categoryName}' not found");
+                    // Work Week: Skip an insert that would have an invalid category ID.
                     continue;
                 }
 
+                // Work Week: Validate duplicates and insert this activity under its target category.
                 ActivityError status = await AddActivityAsync(target.Id, cleanName);
+                // Work Week: Classify the result for the final teacher-facing status message.
                 switch (status)
                 {
+                    // Work Week: A successful insert is counted only for the current level.
                     case ActivityError.NoError:
                         added.Add(displayLevel);
                         break;
+                    // Work Week: Duplicates are reported but do not stop the other levels.
                     case ActivityError.DuplicateActivity:
                         duplicates.Add(displayLevel);
                         break;
+                    // Work Week: Unexpected database failures keep their descriptive error text.
                     default:
                         failed.Add($"{displayLevel}: {status.ToUserMessage()}");
                         break;
                 }
             }
+            // Work Week: Catch exceptions for this level without aborting the rest of the batch.
             catch (Exception ex)
             {
+                // Work Week: Associate the exception details with the level being processed.
                 failed.Add($"{displayLevel}: {ex.Message}");
             }
         }
 
+        // Work Week: Return all successes, duplicates, and failures to the Activities page.
         return new ActivityBatchResult(added, duplicates, failed);
     }
 
     // Rishi: Activities logic
+    // Work Week: Give the teacher only categories for a supported school level.
     public Task<IReadOnlyList<ActivityCategory>> GetActivityCategoriesAsync(string schoolLevel)
     {
+        // Work Week: Allow only the three level codes defined in school_levels.
         if (schoolLevel != "elementary" && schoolLevel != "middle" && schoolLevel != "high")
         {
+            // Work Week: Return an empty result rather than querying with an invalid level.
             return Task.FromResult<IReadOnlyList<ActivityCategory>>([]);
         }
 
+        // Work Week: Use the database implementation to retrieve matching categories.
         return Database.GetActivityCategoriesAsync(schoolLevel);
     }
 
+    // Work Week: Load the activities belonging to a specific category.
     public Task<IReadOnlyList<ActivityItem>> GetActivitiesByCategoryAsync(long categoryId)
     {
+        // Work Week: A nonpositive category ID cannot reference a stored category.
         if (categoryId <= 0)
         {
+            // Work Week: Avoid a database request when the category ID is invalid.
             return Task.FromResult<IReadOnlyList<ActivityItem>>([]);
         }
 
+        // Work Week: Retrieve the category's activity rows from Supabase.
         return Database.GetActivitiesByCategoryAsync(categoryId);
     }
 
+    // Work Week: Validate a single activity before it is inserted.
     public async Task<ActivityError> AddActivityAsync(long categoryId, string? name)
     {
+        // Work Week: Reject nonpositive category IDs before checking the activity name.
         if (categoryId <= 0)
         {
+            // Work Week: Return a clear error for an invalid category selection.
             return ActivityError.InvalidCategory;
         }
 
+        // Work Week: Reject names that are missing or longer than 100 characters.
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)
         {
+            // Work Week: Return a name-specific validation result to the UI.
             return ActivityError.InvalidActivityName;
         }
 
+        // Work Week: Normalize whitespace before comparing and saving the name.
         string cleanName = name.Trim();
+        // Work Week: Read existing activities in the same category to detect duplicates.
         var activities = await Database.GetActivitiesByCategoryAsync(categoryId);
+        // Work Week: Compare names without case sensitivity to prevent duplicate-looking entries.
         if (activities.Any(a => string.Equals(a.Name, cleanName, StringComparison.OrdinalIgnoreCase)))
         {
+            // Work Week: Tell the teacher that this activity already exists in the category.
             return ActivityError.DuplicateActivity;
         }
 
+        // Work Week: Insert only when both validation and duplicate checks succeed.
         return await Database.InsertActivityAsync(categoryId, cleanName);
     }
 
+    // Work Week: Delete the selected activity using its unique database ID.
     public Task<ActivityError> RemoveActivityAsync(long activityId)
     {
+        // Work Week: Never issue a delete request using an invalid record ID.
         if (activityId <= 0)
         {
+            // Work Week: Report an invalid selection instead of deleting anything.
             return Task.FromResult(ActivityError.InvalidActivityId);
         }
 
+        // Work Week: Delegate deletion to the database tier, which targets the precise row.
         return Database.DeleteActivityByIdAsync(activityId);
     }
 

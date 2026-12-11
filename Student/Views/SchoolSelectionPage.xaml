@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- School Selection Joey -->
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    x:Class="APEStudentAI.App.Views.SchoolSelectionPage"
+    Title="School level"
+    BackgroundColor="White"
+    SafeAreaEdges="Container"
+    Shell.NavBarIsVisible="False">
+
+    <ContentPage.Resources>
+        <Style x:Key="SchoolCard" TargetType="Border">
+            <Setter Property="MinimumHeightRequest" Value="112" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+        </Style>
+        <Style x:Key="SchoolName" TargetType="Label">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="TextColor" Value="#171717" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="GradeRange" TargetType="Label" BasedOn="{StaticResource SchoolName}">
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style x:Key="SchoolIcon" TargetType="Label">
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="TextColor" Value="#222222" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="VerticalTextAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SchoolAction" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VisualStateManager.VisualStateGroups">
+                <VisualStateGroupList>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="Focused">
+                            <VisualState.Setters>
+                                <Setter Property="BorderColor" Value="#1464D2" />
+                                <Setter Property="BorderWidth" Value="2" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateGroupList>
+            </Setter>
+        </Style>
+    </ContentPage.Resources>
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Padding="22,35,22,20" Spacing="14">
+                <VerticalStackLayout Spacing="2" Margin="0,0,0,4">
+                    <Label Text="Adapted PE"
+                           FontSize="32"
+                           FontAttributes="Bold"
+                           TextColor="#111111"
+                           HorizontalTextAlignment="Center"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="Choose your school level"
+                           FontSize="17"
+                           TextColor="#667085"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource SchoolCard}" BackgroundColor="#FFE29B">
+                    <Grid>
+                        <Grid ColumnDefinitions="90,*,35"
+                              ColumnSpacing="12"
+                              Padding="10,12"
+                              InputTransparent="True"
+                              AutomationProperties.ExcludedWithChildren="True">
+                            <Label Text="🧒🏻 👦🏻 👧🏻" Style="{StaticResource SchoolIcon}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                <Label Text="Elementary School" Style="{StaticResource SchoolName}" />
+                                <Label Text="(PreK - 5)" Style="{StaticResource GradeRange}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="34" Style="{StaticResource SchoolIcon}" />
+                        </Grid>
+                        <Button Style="{StaticResource SchoolAction}"
+                                SemanticProperties.Description="Elementary School, pre-kindergarten through fifth grade"
+                                CommandParameter="Elementary School"
+                                Clicked="SchoolSelected" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource SchoolCard}" BackgroundColor="#B9DDFB">
+                    <Grid>
+                        <Grid ColumnDefinitions="90,*,35"
+                              ColumnSpacing="12"
+                              Padding="10,12"
+                              InputTransparent="True"
+                              AutomationProperties.ExcludedWithChildren="True">
+                            <Label Text="👨🏻 👦🏻 👨🏻" Style="{StaticResource SchoolIcon}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                <Label Text="Middle School" Style="{StaticResource SchoolName}" />
+                                <Label Text="(6 - 8)" Style="{StaticResource GradeRange}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="34" Style="{StaticResource SchoolIcon}" />
+                        </Grid>
+                        <Button Style="{StaticResource SchoolAction}"
+                                SemanticProperties.Description="Middle School, grades six through eight"
+                                CommandParameter="Middle School"
+                                Clicked="SchoolSelected" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource SchoolCard}" BackgroundColor="#BFE8D0">
+                    <Grid>
+                        <Grid ColumnDefinitions="90,*,35"
+                              ColumnSpacing="12"
+                              Padding="10,12"
+                              InputTransparent="True"
+                              AutomationProperties.ExcludedWithChildren="True">
+                            <Label Text="👩🏻 👨🏻" FontSize="34" Style="{StaticResource SchoolIcon}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                                <Label Text="High School" Style="{StaticResource SchoolName}" />
+                                <Label Text="(9 - 12)" Style="{StaticResource GradeRange}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="2" Text="›" FontSize="34" Style="{StaticResource SchoolIcon}" />
+                        </Grid>
+                        <Button Style="{StaticResource SchoolAction}"
+                                SemanticProperties.Description="High School, grades nine through twelve"
+                                CommandParameter="High School"
+                                Clicked="SchoolSelected" />
+                    </Grid>
+                </Border>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button Grid.Row="1"
+                Text="Teacher sign in"
+                Clicked="OpenTeacherSignInClicked"
+                BackgroundColor="Transparent"
+                TextColor="#1464D2"
+                Margin="22,8,22,24" />
+    </Grid>
+</ContentPage>
