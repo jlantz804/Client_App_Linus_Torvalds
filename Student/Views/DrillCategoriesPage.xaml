@@ -15,7 +15,7 @@
                         <Grid ColumnDefinitions="60,*,24" ColumnSpacing="12">
                             <Label Text="🏀" FontSize="34" VerticalOptions="Center" HorizontalTextAlignment="Center" />
                             <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                <Label Text="{Binding .}" FontSize="20" FontAttributes="Bold" TextColor="#171717" />
+                                <Label Text="{Binding Name}" FontSize="20" FontAttributes="Bold" TextColor="#171717" />
                                 <Label Text="Browse drills for this activity" FontSize="14" TextColor="#526579" />
                             </VerticalStackLayout>
                             <Label Grid.Column="2" Text="›" FontSize="30" TextColor="#526579" VerticalOptions="Center" />
