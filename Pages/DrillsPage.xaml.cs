@@ -20,7 +20,7 @@ public partial class DrillsPage : ContentPage
     {
         _supabase = supabase;
         InitializeComponent();
-        SchoolPicker.ItemsSource = SchoolOptions;
+        SchoolPicker.ItemsSource = _schoolOptions;
         BindingContext = MauiProgram.BusinessLogic;
         EnsureOneStep();
         UpdateCount();
@@ -154,7 +154,7 @@ public partial class DrillsPage : ContentPage
         _editing = null;
         EditorHeading.Text = "New drill";
         ClearForm();
-        SchoolPicker.SelectedItem = SchoolOptions.FirstOrDefault(s => s.Code == _schoolCode);
+        SchoolPicker.SelectedItem = _schoolOptions.FirstOrDefault(s => s.Code == _schoolCode);
         EditorOverlay.IsVisible = true;
     }
 
@@ -188,7 +188,7 @@ public partial class DrillsPage : ContentPage
         _suppressPickerEvents = true;
         try
         {
-            SchoolPicker.SelectedItem = SchoolOptions.FirstOrDefault(s => s.Code == _schoolCode);
+            SchoolPicker.SelectedItem = _schoolOptions.FirstOrDefault(s => s.Code == _schoolCode);
             var activities = await LoadActivitiesForSchoolAsync(_schoolCode);
 
             var activity = activities.FirstOrDefault(a => a.Id == drill.ActivityId);
@@ -217,7 +217,7 @@ public partial class DrillsPage : ContentPage
     // fields, next to _editing etc.
     private record SchoolOption(string Code, string Name);
 
-    private static readonly List<SchoolOption> SchoolOptions =
+    private static readonly List<SchoolOption> _schoolOptions =
     [
         new("elementary", "Elementary School (PreK - 5)"),
         new("middle", "Middle School (6 - 8)"),
@@ -323,6 +323,7 @@ public partial class DrillsPage : ContentPage
                 .Where(t => !string.IsNullOrWhiteSpace(t))
                 .ToList();
         var currentUser = _supabase.CurrentUserId;
+        var isAdmin = await _supabase.IsCurrentUserAdminAsync();
         if (string.IsNullOrWhiteSpace(currentUser))
         {
             await DisplayAlertAsync("Sign in required", "Sign in before saving drills.", "OK");
@@ -337,7 +338,7 @@ public partial class DrillsPage : ContentPage
             : await MauiProgram.BusinessLogic.EditDrill(
                 _editing, activity, subcategory, NameEntry.Text, DescriptionEditor.Text,
                 ImageEntry.Text, VideoEntry.Text, steps,
-                LockedSwitch.IsToggled, currentUser);
+                LockedSwitch.IsToggled, currentUser, isAdmin);
 
         if (result != DrillError.NoError)
         {
@@ -375,8 +376,9 @@ public partial class DrillsPage : ContentPage
             await DisplayAlertAsync("Sign in required", "Sign in before deleting drills.", "OK");
             return;
         }
+        var isAdmin = await _supabase.IsCurrentUserAdminAsync();
 
-        DrillError result = await MauiProgram.BusinessLogic.DeleteDrill(drill, currentUser);
+        DrillError result = await MauiProgram.BusinessLogic.DeleteDrill(drill, currentUser, isAdmin);
         if (result != DrillError.NoError)
         {
             await DisplayAlertAsync("Oops something went wrong", result.ToString(), "OK");

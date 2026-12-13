@@ -134,35 +134,48 @@ public class BusinessLogic
         }
     }
 
+    private static bool IsCreator(Drill drill, string currentUser) =>
+        string.Equals(drill.CreatedBy, currentUser, StringComparison.OrdinalIgnoreCase);
+
+    private static bool CanModifyDrill(Drill drill, string currentUser, bool isAdmin) =>
+        isAdmin || !drill.Locked || IsCreator(drill, currentUser);
     /* Calls UpdateDrill in Database but also validates the values input/changed when
     editing a drill and checks the link entered for an image and video and validates
     that the user can edit a drill based on their access */
-    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, ActivityItemSubcategory? subcategory, String name, String description,  String image, String video, List<string> steps, Boolean locked, String currentUser)
+    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, ActivityItemSubcategory? subcategory,
+        string name, string description, string image, string video, List<string> steps,
+        bool locked, string currentUser, bool isAdmin)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
-        if (drillToEdit.Locked && currentUser != drillToEdit.CreatedBy || drillToEdit.Locked != locked && currentUser != drillToEdit.CreatedBy)
+
+        // Locked drills can only be edited by the creator or an admin
+        if (!CanModifyDrill(drillToEdit, currentUser, isAdmin))
         {
             return DrillError.PermissionDenied;
         }
-        DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
-        if (fieldsValid == DrillError.NoError)
+
+        // Changing the lock setting is limited to the creator or an admin
+        if (drillToEdit.Locked != locked && !isAdmin && !IsCreator(drillToEdit, currentUser))
         {
-            return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name, 
-                subcategory?.Id, subcategory?.Name, name, description, image, video, steps, locked);
+            return DrillError.PermissionDenied;
         }
-        else
+
+        DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
+        if (fieldsValid != DrillError.NoError)
         {
             return fieldsValid;
         }
+
+        return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name,
+            subcategory?.Id, subcategory?.Name, name, description, image, video, steps, locked);
     }
 
     /* Calls DeleteDrill in Database and validates that the user can delete a drill
     based on their access or if they created the locked drill */
-    public async Task<DrillError> DeleteDrill(Drill drillToDelete, String currentUser)
+    public async Task<DrillError> DeleteDrill(Drill drillToDelete, string currentUser, bool isAdmin)
     {
-        // Change once login is working
-        if (drillToDelete.Locked && currentUser != drillToDelete.CreatedBy)
+        if (!CanModifyDrill(drillToDelete, currentUser, isAdmin))
         {
             return DrillError.PermissionDenied;
         }
