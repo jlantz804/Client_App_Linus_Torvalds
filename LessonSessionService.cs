@@ -164,6 +164,45 @@ public sealed class LessonSessionService
             await GetStudentTokenAsync());
     }
 
+    // The lesson plan already chooses the activity (for example, Basketball).
+    // Load only drills linked to that activity, grouped by their subcategory.
+    public async Task<IReadOnlyList<LessonDrillOption>> GetLessonDrillOptionsAsync(Guid lessonPlanId)
+    {
+        return await RpcAsync<List<LessonDrillOption>>(
+            "list_ape_lesson_drill_options", new { p_lesson_plan_id = lessonPlanId },
+            await GetTeacherTokenAsync());
+    }
+
+    // Store the teacher's exact drill selections before sharing the join code.
+    public async Task ConfigureSessionDrillsAsync(Guid sessionId, IReadOnlyList<long> drillIds)
+    {
+        var saved = await RpcAsync<bool>(
+            "configure_ape_lesson_drills",
+            new { p_session_id = sessionId, p_drill_ids = drillIds.ToArray() },
+            await GetTeacherTokenAsync());
+        if (!saved) throw new InvalidOperationException("Could not save the selected drills.");
+    }
+
+    public async Task<LessonSessionDrillList> GetTeacherSessionDrillsAsync(Guid sessionId) =>
+        await RpcAsync<LessonSessionDrillList>(
+            "get_ape_session_drills", new { p_session_id = sessionId },
+            await GetTeacherTokenAsync());
+
+    public async Task<LessonSessionDrillList> GetStudentSessionDrillsAsync(Guid sessionId) =>
+        await RpcAsync<LessonSessionDrillList>(
+            "get_ape_session_drills", new { p_session_id = sessionId },
+            await GetStudentTokenAsync());
+
+    // Classroom progress now tracks the selected drills rather than unrelated activities.
+    public async Task SetDrillCompletedAsync(Guid sessionId, long drillId, bool completed)
+    {
+        var saved = await RpcAsync<bool>(
+            "set_ape_lesson_drill_completed",
+            new { p_session_id = sessionId, p_drill_id = drillId, p_completed = completed },
+            await GetTeacherTokenAsync());
+        if (!saved) throw new InvalidOperationException("Could not update drill progress.");
+    }
+
     // NEW: Only the signed-in teacher's Activities for the plan's school level.
     public async Task<IReadOnlyList<LessonActivityOption>> GetTeacherActivityOptionsAsync(string schoolLevel)
     {
@@ -316,4 +355,34 @@ public sealed class LessonSessionActivityInfo
     [JsonPropertyName("completed_at")] public DateTimeOffset? CompletedAt { get; set; }
     [JsonPropertyName("drills")] public List<JoinedDrillInfo> Drills { get; set; } = [];
     [JsonPropertyName("equipment")] public List<JoinedEquipmentInfo> Equipment { get; set; } = [];
+}
+
+// Drill options are scoped to the activity selected in the lesson plan.
+public sealed class LessonDrillOption
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("subcategory_name")] public string? SubcategoryName { get; set; }
+    [JsonPropertyName("description")] public string? Description { get; set; }
+}
+
+// Teacher-selected drills and classroom-wide completion status.
+public sealed class LessonSessionDrillList
+{
+    [JsonPropertyName("activity")] public string Activity { get; set; } = "";
+    [JsonPropertyName("drills")] public List<LessonSessionDrillInfo> Drills { get; set; } = [];
+}
+
+public sealed class LessonSessionDrillInfo
+{
+    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("subcategory_name")] public string? SubcategoryName { get; set; }
+    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("steps")] public List<string> Steps { get; set; } = [];
+    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
+    [JsonPropertyName("video_url")] public string? VideoUrl { get; set; }
+    [JsonPropertyName("position")] public int Position { get; set; }
+    [JsonPropertyName("completed")] public bool Completed { get; set; }
+    [JsonPropertyName("completed_at")] public DateTimeOffset? CompletedAt { get; set; }
 }

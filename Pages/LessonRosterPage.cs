@@ -59,7 +59,7 @@ public sealed class LessonRosterPage : ContentPage
             Spacing = 8,
             Children =
             {
-                new Label { Text = "Lesson activity progress", FontSize = 20,
+                new Label { Text = "Lesson progress", FontSize = 20,
                     FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#18352B") },
                 _progressText, _progressBar,
                 new ScrollView { Content = _activityChecklist, MaximumHeightRequest = 210 }
@@ -111,9 +111,16 @@ public sealed class LessonRosterPage : ContentPage
             _joinCode.Text = session.JoinCode;
             _status.Text = $"Status: {session.Status}";
             _completeButton.IsEnabled = session.Status == "active";
-            // NEW: Reload shared activity completion every time the roster is refreshed.
-            var checklist = await _sessions.GetTeacherSessionActivitiesAsync(id);
-            RenderActivityProgress(id, checklist, session.Status == "active");
+            // Newly started lessons track selected drills, not the entire activity catalog.
+            var selectedDrills = await _sessions.GetTeacherSessionDrillsAsync(id);
+            if (selectedDrills.Drills.Count > 0)
+                RenderDrillProgress(id, selectedDrills, session.Status == "active");
+            else
+            {
+                // Keep progress for lessons started before the drill-selection update.
+                var checklist = await _sessions.GetTeacherSessionActivitiesAsync(id);
+                RenderActivityProgress(id, checklist, session.Status == "active");
+            }
             var participants = await _sessions.GetRosterAsync(id);
             _participants.Clear();
             foreach (var participant in participants) _participants.Add(participant);
@@ -124,6 +131,74 @@ public sealed class LessonRosterPage : ContentPage
             await DisplayAlertAsync("Roster unavailable", ex.Message, "OK");
         }
         finally { _loading = false; }
+    }
+
+    // Progress is teacher-controlled and stored for each drill selected for this lesson.
+    private void RenderDrillProgress(Guid sessionId, LessonSessionDrillList outline, bool active)
+    {
+        _activityChecklist.Children.Clear();
+        var total = outline.Drills.Count;
+        var completed = outline.Drills.Count(item => item.Completed);
+        var percent = total == 0 ? 0 : (int)Math.Round(100.0 * completed / total);
+        _progressText.Text = $"{outline.Activity}: {completed} of {total} drills completed ({percent}%)";
+        _progressBar.Progress = total == 0 ? 0 : (double)completed / total;
+
+        string? previousGroup = null;
+        foreach (var drill in outline.Drills)
+        {
+            string group = string.IsNullOrWhiteSpace(drill.SubcategoryName)
+                ? "General drills" : drill.SubcategoryName.Trim();
+            if (!string.Equals(previousGroup, group, StringComparison.Ordinal))
+            {
+                previousGroup = group;
+                _activityChecklist.Children.Add(new Label
+                {
+                    Text = group, FontSize = 15, FontAttributes = FontAttributes.Bold,
+                    TextColor = Color.FromArgb("#216A50")
+                });
+            }
+
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitionCollection
+                { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 10 };
+            row.Add(new Label
+            {
+                Text = $"{(drill.Completed ? "✓" : "○")} {drill.Position}. {drill.Name}",
+                FontSize = 15, VerticalTextAlignment = TextAlignment.Center,
+                TextColor = Color.FromArgb("#18352B")
+            }, 0, 0);
+            var toggle = new Button
+            {
+                Text = drill.Completed ? "Undo" : "Mark done",
+                IsEnabled = active,
+                BackgroundColor = Color.FromArgb("#E8F5ED"),
+                TextColor = Color.FromArgb("#216A50"),
+                Padding = new Thickness(12, 6)
+            };
+            toggle.Clicked += async (_, _) => await SetDrillProgressAsync(sessionId, drill, toggle);
+            row.Add(toggle, 1, 0);
+            _activityChecklist.Children.Add(row);
+        }
+    }
+
+    private async Task SetDrillProgressAsync(Guid sessionId, LessonSessionDrillInfo drill, Button button)
+    {
+        if (_updatingActivity) return;
+        _updatingActivity = true;
+        button.IsEnabled = false;
+        try
+        {
+            await _sessions.SetDrillCompletedAsync(sessionId, drill.Id, !drill.Completed);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlertAsync("Unable to update drill progress", ex.Message, "OK");
+            button.IsEnabled = true;
+        }
+        finally
+        {
+            _updatingActivity = false;
+        }
     }
 
     // NEW: Teacher marks activities completed for the entire classroom.
