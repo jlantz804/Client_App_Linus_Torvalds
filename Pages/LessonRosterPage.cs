@@ -123,7 +123,9 @@ public sealed class LessonRosterPage : ContentPage
             // Newly started lessons track selected drills, not the entire activity catalog.
             var selectedDrills = await _sessions.GetTeacherSessionDrillsAsync(id);
             if (selectedDrills.Drills.Count > 0)
+            {
                 RenderDrillProgress(id, selectedDrills, session.Status == "active");
+            }
             else
             {
                 // Keep progress for lessons started before the drill-selection update.
@@ -203,7 +205,9 @@ public sealed class LessonRosterPage : ContentPage
     private async Task SetDrillProgressAsync(Guid sessionId, LessonSessionDrillInfo drill, Button button)
     {
         if (_updatingActivity)
+        {
             return;
+        }
         _updatingActivity = true;
         button.IsEnabled = false;
         try
@@ -266,7 +270,9 @@ public sealed class LessonRosterPage : ContentPage
     private async Task SetProgressAsync(Guid sessionId, LessonSessionActivityInfo item, Button button)
     {
         if (_updatingActivity)
+        {
             return;
+        }
         _updatingActivity = true;
         button.IsEnabled = false;
         try

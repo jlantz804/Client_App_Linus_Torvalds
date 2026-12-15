@@ -315,7 +315,7 @@ public partial class DrillsPage : ContentPage
             ShowValidation("Please choose an activity.");
             return;
         }
-        
+
         var subcategory = SubcategoryPicker.SelectedItem as ActivityItemSubcategory;
 
         var steps = MauiProgram.BusinessLogic.Steps

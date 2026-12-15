@@ -197,7 +197,10 @@ public sealed class LessonSessionService
     public async Task<IReadOnlyList<LessonDrillOption>> GetLessonDrillOptionsAsync(Guid lessonPlanId)
     {
         return await RpcAsync<List<LessonDrillOption>>(
-            "list_ape_lesson_drill_options", new { p_lesson_plan_id = lessonPlanId },
+            "list_ape_lesson_drill_options", new
+            {
+                p_lesson_plan_id = lessonPlanId
+            },
             await GetTeacherTokenAsync());
     }
 
@@ -206,19 +209,30 @@ public sealed class LessonSessionService
     {
         var saved = await RpcAsync<bool>(
             "configure_ape_lesson_drills",
-            new { p_session_id = sessionId, p_drill_ids = drillIds.ToArray() },
+            new
+            {
+                p_session_id = sessionId,
+                p_drill_ids = drillIds.ToArray()
+            },
             await GetTeacherTokenAsync());
-        if (!saved) throw new InvalidOperationException("Could not save the selected drills.");
+        if (!saved)
+            throw new InvalidOperationException("Could not save the selected drills.");
     }
 
     public async Task<LessonSessionDrillList> GetTeacherSessionDrillsAsync(Guid sessionId) =>
         await RpcAsync<LessonSessionDrillList>(
-            "get_ape_session_drills", new { p_session_id = sessionId },
+            "get_ape_session_drills", new
+            {
+                p_session_id = sessionId
+            },
             await GetTeacherTokenAsync());
 
     public async Task<LessonSessionDrillList> GetStudentSessionDrillsAsync(Guid sessionId) =>
         await RpcAsync<LessonSessionDrillList>(
-            "get_ape_session_drills", new { p_session_id = sessionId },
+            "get_ape_session_drills", new
+            {
+                p_session_id = sessionId
+            },
             await GetStudentTokenAsync());
 
     // Classroom progress now tracks the selected drills rather than unrelated activities.
@@ -226,16 +240,25 @@ public sealed class LessonSessionService
     {
         var saved = await RpcAsync<bool>(
             "set_ape_lesson_drill_completed",
-            new { p_session_id = sessionId, p_drill_id = drillId, p_completed = completed },
+            new
+            {
+                p_session_id = sessionId,
+                p_drill_id = drillId,
+                p_completed = completed
+            },
             await GetTeacherTokenAsync());
-        if (!saved) throw new InvalidOperationException("Could not update drill progress.");
+        if (!saved)
+            throw new InvalidOperationException("Could not update drill progress.");
     }
 
     // NEW: Only the signed-in teacher's Activities for the plan's school level.
     public async Task<IReadOnlyList<LessonActivityOption>> GetTeacherActivityOptionsAsync(string schoolLevel)
     {
         return await RpcAsync<List<LessonActivityOption>>(
-            "list_ape_teacher_activity_options", new { p_school_level = schoolLevel },
+            "list_ape_teacher_activity_options", new
+            {
+                p_school_level = schoolLevel
+            },
             await GetTeacherTokenAsync());
     }
 
@@ -244,23 +267,34 @@ public sealed class LessonSessionService
     {
         var saved = await RpcAsync<bool>(
             "configure_ape_lesson_activities",
-            new { p_session_id = sessionId, p_activity_ids = activityIds.ToArray() },
+            new
+            {
+                p_session_id = sessionId,
+                p_activity_ids = activityIds.ToArray()
+            },
             await GetTeacherTokenAsync());
-        if (!saved) throw new InvalidOperationException("Could not save the lesson activity checklist.");
+        if (!saved)
+            throw new InvalidOperationException("Could not save the lesson activity checklist.");
     }
 
     // NEW: Same lesson outline, different authenticated roles for teacher/student.
     public async Task<LessonSessionActivityList> GetTeacherSessionActivitiesAsync(Guid sessionId)
     {
         return await RpcAsync<LessonSessionActivityList>(
-            "get_ape_session_activities", new { p_session_id = sessionId },
+            "get_ape_session_activities", new
+            {
+                p_session_id = sessionId
+            },
             await GetTeacherTokenAsync());
     }
 
     public async Task<LessonSessionActivityList> GetStudentSessionActivitiesAsync(Guid sessionId)
     {
         return await RpcAsync<LessonSessionActivityList>(
-            "get_ape_session_activities", new { p_session_id = sessionId },
+            "get_ape_session_activities", new
+            {
+                p_session_id = sessionId
+            },
             await GetStudentTokenAsync());
     }
 
@@ -269,9 +303,15 @@ public sealed class LessonSessionService
     {
         var saved = await RpcAsync<bool>(
             "set_ape_lesson_activity_completed",
-            new { p_session_id = sessionId, p_activity_id = activityId, p_completed = completed },
+            new
+            {
+                p_session_id = sessionId,
+                p_activity_id = activityId,
+                p_completed = completed
+            },
             await GetTeacherTokenAsync());
-        if (!saved) throw new InvalidOperationException("Could not update activity progress.");
+        if (!saved)
+            throw new InvalidOperationException("Could not update activity progress.");
     }
 }
 
@@ -440,11 +480,23 @@ public sealed class JoinedEquipmentInfo
 // NEW: Teacher-created activity options shown before starting a classroom session.
 public sealed class LessonActivityOption
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
     // The original activity was saved before creator tracking existed.
-    [JsonPropertyName("is_legacy")] public bool IsLegacy { get; set; }
+    [JsonPropertyName("is_legacy")]
+    public bool IsLegacy
+    {
+        get; set;
+    }
 }
 
 // NEW: Ordered activity checklist and classroom-wide completion state.
@@ -455,12 +507,32 @@ public sealed class LessonSessionActivityList
 
 public sealed class LessonSessionActivityInfo
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("description")] public string? Description { get; set; }
-    [JsonPropertyName("position")] public int Position { get; set; }
-    [JsonPropertyName("completed")] public bool Completed { get; set; }
-    [JsonPropertyName("completed_at")] public DateTimeOffset? CompletedAt { get; set; }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
+    [JsonPropertyName("position")]
+    public int Position
+    {
+        get; set;
+    }
+    [JsonPropertyName("completed")]
+    public bool Completed
+    {
+        get; set;
+    }
+    [JsonPropertyName("completed_at")]
+    public DateTimeOffset? CompletedAt
+    {
+        get; set;
+    }
     [JsonPropertyName("drills")] public List<JoinedDrillInfo> Drills { get; set; } = [];
     [JsonPropertyName("equipment")] public List<JoinedEquipmentInfo> Equipment { get; set; } = [];
 }
@@ -468,10 +540,22 @@ public sealed class LessonSessionActivityInfo
 // Drill options are scoped to the activity selected in the lesson plan.
 public sealed class LessonDrillOption
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("subcategory_name")] public string? SubcategoryName { get; set; }
-    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("subcategory_name")]
+    public string? SubcategoryName
+    {
+        get; set;
+    }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
 }
 
 // Teacher-selected drills and classroom-wide completion status.
@@ -483,14 +567,46 @@ public sealed class LessonSessionDrillList
 
 public sealed class LessonSessionDrillInfo
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("subcategory_name")] public string? SubcategoryName { get; set; }
-    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("subcategory_name")]
+    public string? SubcategoryName
+    {
+        get; set;
+    }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
     [JsonPropertyName("steps")] public List<string> Steps { get; set; } = [];
-    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
-    [JsonPropertyName("video_url")] public string? VideoUrl { get; set; }
-    [JsonPropertyName("position")] public int Position { get; set; }
-    [JsonPropertyName("completed")] public bool Completed { get; set; }
-    [JsonPropertyName("completed_at")] public DateTimeOffset? CompletedAt { get; set; }
+    [JsonPropertyName("image_url")]
+    public string? ImageUrl
+    {
+        get; set;
+    }
+    [JsonPropertyName("video_url")]
+    public string? VideoUrl
+    {
+        get; set;
+    }
+    [JsonPropertyName("position")]
+    public int Position
+    {
+        get; set;
+    }
+    [JsonPropertyName("completed")]
+    public bool Completed
+    {
+        get; set;
+    }
+    [JsonPropertyName("completed_at")]
+    public DateTimeOffset? CompletedAt
+    {
+        get; set;
+    }
 }

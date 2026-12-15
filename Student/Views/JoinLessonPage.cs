@@ -150,7 +150,9 @@ public sealed class JoinLessonPage : ContentPage
             // NEW: A refresh error must not throw students out of their lesson.
             // Keep the previously displayed content so they can retry without rejoining.
             if (preserveVisibleLesson && _currentSessionId == sessionId && _joinedContent.IsVisible)
+            {
                 _message.Text = $"Refresh failed. Your last loaded lesson is still visible. Try again: {ex.Message}";
+            }
             else
             {
                 // A saved session may no longer be accessible after a full app restart.
@@ -260,7 +262,9 @@ public sealed class JoinLessonPage : ContentPage
 
         // A failed refresh should not erase progress successfully loaded earlier.
         if (checklistRequestFailed && _progressSection.IsVisible && _teacherContent.Children.Count > 0)
+        {
             return;
+        }
 
         if (!loadedChecklist)
         {
@@ -374,9 +378,13 @@ public sealed class JoinLessonPage : ContentPage
                 $"{(drill.Completed ? "✓" : "○")} {drill.Position}. {drill.Name}"));
             card.Children.Add(CreateDescription(drill.Completed ? "Completed" : "Not completed yet"));
             if (!string.IsNullOrWhiteSpace(drill.Description))
+            {
                 card.Children.Add(CreateDescription(drill.Description));
+            }
             for (var step = 0; step < drill.Steps.Count; step++)
+            {
                 card.Children.Add(CreateDescription($"{step + 1}. {drill.Steps[step]}"));
+            }
             AddRemoteImage(card, drill.ImageUrl);
             AddMediaLink(card, "Open drill video", drill.VideoUrl);
             _teacherContent.Children.Add(card);
@@ -386,16 +394,22 @@ public sealed class JoinLessonPage : ContentPage
     private void AppendSelectedActivityEquipment(IReadOnlyList<Client_App.JoinedEquipmentInfo> equipment)
     {
         if (equipment.Count == 0)
+        {
             return;
+        }
         _teacherContent.Children.Add(CreateHeading("4. Equipment adaptations"));
         foreach (var modification in equipment)
         {
             var card = CreateCard();
             card.Children.Add(CreateHeading(modification.Name));
             if (!string.IsNullOrWhiteSpace(modification.Description))
+            {
                 card.Children.Add(CreateDescription(modification.Description));
+            }
             if (!string.IsNullOrWhiteSpace(modification.Steps))
+            {
                 card.Children.Add(CreateDescription(modification.Steps));
+            }
             AddRemoteImage(card, modification.ImageUrl);
             _teacherContent.Children.Add(card);
         }
@@ -421,30 +435,44 @@ public sealed class JoinLessonPage : ContentPage
                 $"{(activity.Completed ? "✓" : "○")} {activity.Position}. {activity.Name}"));
             card.Children.Add(CreateDescription(activity.Completed ? "Completed" : "Not completed yet"));
             if (!string.IsNullOrWhiteSpace(activity.Description))
+            {
                 card.Children.Add(CreateDescription(activity.Description));
+            }
 
             if (activity.Drills.Count > 0)
+            {
                 card.Children.Add(CreateHeading("Practice drills"));
+            }
             foreach (var drill in activity.Drills)
             {
                 card.Children.Add(CreateDescription($"Drill: {drill.Name}"));
                 if (!string.IsNullOrWhiteSpace(drill.Description))
+                {
                     card.Children.Add(CreateDescription(drill.Description));
+                }
                 for (var i = 0; i < drill.Steps.Count; i++)
+                {
                     card.Children.Add(CreateDescription($"{i + 1}. {drill.Steps[i]}"));
+                }
                 AddRemoteImage(card, drill.ImageUrl);
                 AddMediaLink(card, "Open drill video", drill.VideoUrl);
             }
 
             if (activity.Equipment.Count > 0)
+            {
                 card.Children.Add(CreateHeading("Equipment adaptations"));
+            }
             foreach (var equipment in activity.Equipment)
             {
                 card.Children.Add(CreateDescription($"Equipment: {equipment.Name}"));
                 if (!string.IsNullOrWhiteSpace(equipment.Description))
+                {
                     card.Children.Add(CreateDescription(equipment.Description));
+                }
                 if (!string.IsNullOrWhiteSpace(equipment.Steps))
+                {
                     card.Children.Add(CreateDescription(equipment.Steps));
+                }
                 AddRemoteImage(card, equipment.ImageUrl);
             }
 

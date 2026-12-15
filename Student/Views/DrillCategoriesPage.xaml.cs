@@ -34,7 +34,9 @@ public partial class DrillCategoriesPage : ContentPage
             Categories.Clear();
             Categories.Add(new DrillCategoryOption("Drills", null));
             foreach (var subcategory in await StudentDrillData.GetSubcategoriesAsync(activityId))
+            {
                 Categories.Add(new DrillCategoryOption(subcategory.Name, subcategory.Id));
+            }
         }
     }
 
