@@ -144,7 +144,7 @@
                                TextColor="#18352B"
                                PlaceholderColor="#718078" />
 
-                        <Label Text="Image URL" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />
+                        <Label Text="Image or GIF URL" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />
                         <Entry x:Name="ImageEntry"
                                Placeholder="https://"
                                Keyboard="Url"
@@ -166,6 +166,18 @@
                                 MinimumHeightRequest="90"
                                 TextColor="#18352B"
                                 PlaceholderColor="#718078" />
+                        <Label Text="School Levels (select at least one)"
+                            FontAttributes="Bold"
+                            TextColor="#46574E" />
+                        <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
+                            <Label Text="Elementary" HorizontalOptions="Center" TextColor="#46574E" />
+                            <Label Text="Middle" Grid.Column="1" HorizontalOptions="Center" TextColor="#46574E" />
+                            <Label Text="High" Grid.Column="2" HorizontalOptions="Center" TextColor="#46574E" />
+
+                            <CheckBox x:Name="ElementaryCheck" Grid.Row="1" HorizontalOptions="Center" />
+                            <CheckBox x:Name="MiddleCheck" Grid.Row="1" Grid.Column="1" HorizontalOptions="Center" />
+                            <CheckBox x:Name="HighCheck" Grid.Row="1" Grid.Column="2" HorizontalOptions="Center" />
+                        </Grid>
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Text="Lock this equipment modification"
                                    FontSize="12"

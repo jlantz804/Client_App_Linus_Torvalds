@@ -30,4 +30,7 @@ public sealed class EquipmentModification : BaseModel
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool CanEditOrDelete { get; set; }
+    
+    [Column("school_levels")]
+    public List<string> SchoolLevels { get; set; } = new List<string>();
 }

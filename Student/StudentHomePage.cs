@@ -172,16 +172,19 @@ public sealed class StudentHomePage : ContentPage
             Padding = new Thickness(4, 6),
             BackgroundColor = Colors.White
         };
+        if (!showSections)
+        {
+            navigation.Padding = new Thickness(4, 6, 4, 0);
+        }
 
         AddNavigationItem(navigation, 0, "⌂", "Home", () => Shell.Current.GoToAsync(homeRoute), tapWholeBar: !showSections);
         if (showSections)
         {
             navigation.ColumnDefinitions = new ColumnDefinitionCollection
             {
-                new(GridLength.Star), new(GridLength.Star), new(GridLength.Star)
+                new(GridLength.Star), new(GridLength.Star)
             };
             AddNavigationItem(navigation, 1, "⌕", "Search", async () => await OpenSectionAsync("activities"));
-            AddNavigationItem(navigation, 2, "🏀", "Equipment", async () => await OpenSectionAsync("equipment"));
         }
         return navigation;
     }
@@ -194,6 +197,10 @@ public sealed class StudentHomePage : ContentPage
             HorizontalOptions = LayoutOptions.Center,
             VerticalOptions = LayoutOptions.Center
         };
+        if (tapWholeBar)
+        {
+            item.VerticalOptions = LayoutOptions.End;
+        }
         item.Children.Add(new Label
         {
             Text = icon,

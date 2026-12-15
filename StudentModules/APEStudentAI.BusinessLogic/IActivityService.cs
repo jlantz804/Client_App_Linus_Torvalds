@@ -9,6 +9,6 @@ public interface IActivityService
     Task<Activity?> GetActivityAsync(int id, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Drill>> GetDrillsAsync(int activityId, CancellationToken cancellationToken = default);
     Task<Drill?> GetDrillAsync(int drillId, CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<EquipmentModificationActivity>> GetEquipmentModificationActivitiesAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<EquipmentModification>> GetEquipmentModificationsAsync(int activityId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EquipmentModificationActivity>> GetEquipmentModificationActivitiesAsync(string schoolLevel, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<EquipmentModification>> GetEquipmentModificationsAsync(int activityId,string schoolLevel, CancellationToken cancellationToken = default);
 }
