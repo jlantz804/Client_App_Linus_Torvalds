@@ -13,5 +13,8 @@ public sealed class UserProfile : BaseModel
     public string Name { get; set; } = string.Empty;
 
     [Column("is_admin")]
-    public bool IsAdmin { get; set; }
+    public bool IsAdmin
+    {
+        get; set;
+    }
 }

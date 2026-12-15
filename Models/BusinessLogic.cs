@@ -18,15 +18,18 @@ public sealed record ActivityBatchResult(
             // Work Week: Collect human-readable outcomes for the Add Activity confirmation.
             var messages = new List<string>();
             // Work Week: Include the levels where the database insert succeeded.
-            if (Added.Count > 0) {
+            if (Added.Count > 0)
+            {
                 messages.Add("Added to: " + string.Join(", ", Added));
             }
             // Work Week: Report names that already existed rather than treating them as new inserts.
-            if (AlreadyExists.Count > 0) {
+            if (AlreadyExists.Count > 0)
+            {
                 messages.Add("Already existed in: " + string.Join(", ", AlreadyExists));
             }
             // Work Week: Describe levels that failed validation or database writes.
-            if (Failed.Count > 0) {
+            if (Failed.Count > 0)
+            {
                 messages.Add("Could not save: " + string.Join("; ", Failed));
             }
             // Work Week: Display each outcome group on its own line in the popup.
@@ -37,12 +40,18 @@ public sealed record ActivityBatchResult(
 
 public class BusinessLogic
 {
-    private IDatabase Database { get; set; }
+    private IDatabase Database
+    {
+        get; set;
+    }
 
     // Gets Drills ObservableCollection from Database.cs
     public ObservableCollection<Drill> Drills
     {
-        get { return Database.Drills; }
+        get
+        {
+            return Database.Drills;
+        }
     }
 
     // Creates Steps ObservableCollection for storing the steps of a Drill
@@ -51,12 +60,18 @@ public class BusinessLogic
     // Gets Activities ObservableCollection from Database.cs
     public ObservableCollection<ActivityItem> Activities
     {
-        get { return Database.Activities; }
+        get
+        {
+            return Database.Activities;
+        }
     }
 
     public ObservableCollection<ActivityItemSubcategory> Subcategories
     {
-        get { return Database.Subcategories; }
+        get
+        {
+            return Database.Subcategories;
+        }
     }
 
     public BusinessLogic(IDatabase database)
@@ -96,14 +111,14 @@ public class BusinessLogic
 
     /* Calls InsertDrill in Database but also validates the values input when creating
     a drill and checks the link entered for an image or video */
-    public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
+    public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description, String image, String video, List<string> steps, Boolean locked, String user)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
         DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
-            return await Database.InsertDrill(new Drill(activity.Id ,activity.Name, name, description, image, video, steps, locked, user));
+            return await Database.InsertDrill(new Drill(activity.Id, activity.Name, name, description, image, video, steps, locked, user));
         }
         else
         {
@@ -114,7 +129,7 @@ public class BusinessLogic
     /* Calls UpdateDrill in Database but also validates the values input/changed when
     editing a drill and checks the link entered for an image and video and validates
     that the user can edit a drill based on their access */
-    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, String name, String description,  String image, String video, List<string> steps, Boolean locked, String currentUser)
+    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, String name, String description, String image, String video, List<string> steps, Boolean locked, String currentUser)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
@@ -125,7 +140,7 @@ public class BusinessLogic
         DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
-            return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name, 
+            return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name,
                 name, description, image, video, steps, locked);
         }
         else
@@ -152,10 +167,14 @@ public class BusinessLogic
     from their Google Drive Folder which most teachers use */
     public static string NormalizeDriveUrl(string? url, bool isVideo)
     {
-        if (string.IsNullOrWhiteSpace(url)) { return string.Empty; }
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return string.Empty;
+        }
         url = url.Trim();
 
-        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase)) {
+        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase))
+        {
             return url; // not Drive, leave it alone
         }
 
@@ -163,7 +182,8 @@ public class BusinessLogic
         var match = System.Text.RegularExpressions.Regex.Match(
             url, @"(?:/file/d/|[?&]id=)([A-Za-z0-9_-]{10,})");
 
-        if (!match.Success) {
+        if (!match.Success)
+        {
             return url; // e.g. a folder link, validation will reject it
         }
 
@@ -178,7 +198,7 @@ public class BusinessLogic
     public static bool IsDriveFolderLink(string? url) =>
         url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
         url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
-    
+
     // Validate drill fields before saving.
     private DrillError DrillFieldsValid(string name, string description, string image, string video, List<string> steps)
     {
@@ -190,10 +210,12 @@ public class BusinessLogic
         {
             return DrillError.DescriptionTooShort;
         }
-        else if (IsDriveFolderLink(image)) {
+        else if (IsDriveFolderLink(image))
+        {
             return DrillError.InvalidImageLink;
         }
-        else if (IsDriveFolderLink(video)) {
+        else if (IsDriveFolderLink(video))
+        {
             return DrillError.InvalidVideoLink;
         }
         else if (steps.Count == 0)
@@ -202,7 +224,7 @@ public class BusinessLogic
         }
         else
         {
-            foreach(string step in steps)
+            foreach (string step in steps)
             {
                 if (step == "")
                 {

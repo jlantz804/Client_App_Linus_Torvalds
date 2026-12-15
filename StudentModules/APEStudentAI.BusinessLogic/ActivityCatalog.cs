@@ -4,7 +4,10 @@ namespace APEStudentAI.BusinessLogic;
 
 public static class ActivityCatalog
 {
-    public static IReadOnlyList<Activity> DefaultActivities { get; } =
+    public static IReadOnlyList<Activity> DefaultActivities
+    {
+        get;
+    } =
     [
         new(1, "Modified Basketball", "Practice dribbling, passing, and shooting with options for every student.", "Modified basketball, cones, and a lowered target", "Beginner", [
             "Stationary dribble",

@@ -158,7 +158,8 @@ public partial class DrillsPage : ContentPage
 
     private void OnEditClicked(object? sender, EventArgs e)
     {
-        if ((sender as Button)?.CommandParameter is not Drill drill) {
+        if ((sender as Button)?.CommandParameter is not Drill drill)
+        {
             return;
         }
 
@@ -247,12 +248,14 @@ public partial class DrillsPage : ContentPage
 
     private async void OnDeleteClicked(object? sender, EventArgs e)
     {
-        if ((sender as Button)?.CommandParameter is not Drill drill) {
+        if ((sender as Button)?.CommandParameter is not Drill drill)
+        {
             return;
         }
 
         var confirm = await DisplayAlertAsync("Delete Drill", $"Delete ‘{drill.Name}’?", "Delete", "Cancel");
-        if (!confirm) {
+        if (!confirm)
+        {
             return;
         }
         var currentUser = _supabase.CurrentUserId;

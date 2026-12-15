@@ -7,7 +7,10 @@ namespace APEStudentAI.Database.Models;
 public sealed class EquipmentActivityNameRecord : BaseModel
 {
     [PrimaryKey("activity_id", false)]
-    public int ActivityId { get; set; }
+    public int ActivityId
+    {
+        get; set;
+    }
 
     [Column("name")]
     public string Name { get; set; } = string.Empty;

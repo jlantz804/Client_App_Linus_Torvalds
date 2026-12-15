@@ -17,15 +17,32 @@ public sealed class ActivitiesViewModel(IActivityService service) : System.Compo
         "High School" => "Explore independence, wellness, and meaningful participation.",
         _ => "Learn through play, exploration, and positive movement experiences."
     };
-    public bool IsLoading { get => _isLoading; private set { _isLoading = value; PropertyChanged?.Invoke(this, new(nameof(IsLoading))); } }
-    public string ErrorMessage { get => _errorMessage; private set { _errorMessage = value; PropertyChanged?.Invoke(this, new(nameof(ErrorMessage))); PropertyChanged?.Invoke(this, new(nameof(HasError))); } }
+    public bool IsLoading
+    {
+        get => _isLoading; private set
+        {
+            _isLoading = value;
+            PropertyChanged?.Invoke(this, new(nameof(IsLoading)));
+        }
+    }
+    public string ErrorMessage
+    {
+        get => _errorMessage; private set
+        {
+            _errorMessage = value;
+            PropertyChanged?.Invoke(this, new(nameof(ErrorMessage)));
+            PropertyChanged?.Invoke(this, new(nameof(HasError)));
+        }
+    }
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
     public async Task LoadAsync()
     {
         if (IsLoading)
+        {
             return;
+        }
 
         IsLoading = true;
         ErrorMessage = string.Empty;
@@ -33,7 +50,9 @@ public sealed class ActivitiesViewModel(IActivityService service) : System.Compo
         {
             Activities.Clear();
             foreach (var activity in await service.GetActivitiesAsync(SchoolLevel))
+            {
                 Activities.Add(activity);
+            }
         }
         catch (Exception ex)
         {

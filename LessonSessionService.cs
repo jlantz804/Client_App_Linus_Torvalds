@@ -57,14 +57,20 @@ public sealed class LessonSessionService
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response)
     {
-        if (response.IsSuccessStatusCode) return;
+        if (response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
         var text = await response.Content.ReadAsStringAsync();
         string message = $"Supabase error {(int)response.StatusCode}.";
         try
         {
             using var json = JsonDocument.Parse(text);
             if (json.RootElement.TryGetProperty("message", out var error))
+            {
                 message = error.GetString() ?? message;
+            }
         }
         catch (JsonException) { }
         throw new InvalidOperationException(message);
@@ -83,7 +89,10 @@ public sealed class LessonSessionService
                 _studentInitialized = true;
             }
             if (_studentAuth.Auth.CurrentSession is null)
+            {
                 await _studentAuth.Auth.SignInAnonymously(new SignInAnonymouslyOptions());
+            }
+
             return _studentAuth.Auth.CurrentSession?.AccessToken
                 ?? throw new InvalidOperationException("Unable to start a student session. Enable Supabase anonymous sign-ins.");
         }
@@ -96,7 +105,10 @@ public sealed class LessonSessionService
     public async Task<LessonSessionInfo> StartLessonAsync(Guid lessonPlanId)
     {
         var list = await RpcAsync<List<LessonSessionInfo>>(
-            "start_ape_lesson", new { p_lesson_plan_id = lessonPlanId },
+            "start_ape_lesson", new
+            {
+                p_lesson_plan_id = lessonPlanId
+            },
             await GetTeacherTokenAsync());
         return list.FirstOrDefault() ?? throw new InvalidOperationException("Session was not created.");
     }
@@ -125,7 +137,10 @@ public sealed class LessonSessionService
 
     public async Task CompleteLessonAsync(Guid sessionId)
     {
-        await RpcAsync<bool>("complete_ape_lesson", new { p_session_id = sessionId },
+        await RpcAsync<bool>("complete_ape_lesson", new
+        {
+            p_session_id = sessionId
+        },
             await GetTeacherTokenAsync());
     }
 
@@ -133,7 +148,11 @@ public sealed class LessonSessionService
     {
         var list = await RpcAsync<List<JoinedLessonReceipt>>(
             "join_ape_lesson",
-            new { p_join_code = code.Trim().ToUpperInvariant(), p_display_name = displayName.Trim() },
+            new
+            {
+                p_join_code = code.Trim().ToUpperInvariant(),
+                p_display_name = displayName.Trim()
+            },
             await GetStudentTokenAsync());
         return list.FirstOrDefault() ?? throw new InvalidOperationException("Unable to join lesson.");
     }
@@ -141,7 +160,10 @@ public sealed class LessonSessionService
     public async Task<JoinedLessonDetails> GetJoinedLessonAsync(Guid sessionId)
     {
         var list = await RpcAsync<List<JoinedLessonDetails>>(
-            "get_joined_ape_lesson", new { p_session_id = sessionId },
+            "get_joined_ape_lesson", new
+            {
+                p_session_id = sessionId
+            },
             await GetStudentTokenAsync());
         return list.FirstOrDefault() ?? throw new InvalidOperationException("Lesson details are unavailable.");
     }
@@ -151,7 +173,10 @@ public sealed class LessonSessionService
     public async Task<JoinedLessonStructureInfo> GetJoinedLessonStructureAsync(Guid sessionId)
     {
         return await RpcAsync<JoinedLessonStructureInfo>(
-            "get_ape_joined_lesson_structure", new { p_session_id = sessionId },
+            "get_ape_joined_lesson_structure", new
+            {
+                p_session_id = sessionId
+            },
             await GetStudentTokenAsync());
     }
 
@@ -160,28 +185,47 @@ public sealed class LessonSessionService
     public async Task<JoinedTeacherLessonContent> GetJoinedTeacherContentAsync(Guid sessionId)
     {
         return await RpcAsync<JoinedTeacherLessonContent>(
-            "get_ape_joined_lesson_content", new { p_session_id = sessionId },
+            "get_ape_joined_lesson_content", new
+            {
+                p_session_id = sessionId
+            },
             await GetStudentTokenAsync());
     }
 }
 
 public sealed class LessonSessionInfo
 {
-    [JsonPropertyName("id")] public Guid Id { get; set; }
+    [JsonPropertyName("id")]
+    public Guid Id
+    {
+        get; set;
+    }
     [JsonPropertyName("join_code")] public string JoinCode { get; set; } = "";
     [JsonPropertyName("status")] public string Status { get; set; } = "";
-    [JsonPropertyName("started_at")] public DateTimeOffset? StartedAt { get; set; }
+    [JsonPropertyName("started_at")]
+    public DateTimeOffset? StartedAt
+    {
+        get; set;
+    }
 }
 
 public sealed class LessonParticipantInfo
 {
     [JsonPropertyName("display_name")] public string DisplayName { get; set; } = "";
-    [JsonPropertyName("joined_at")] public DateTimeOffset JoinedAt { get; set; }
+    [JsonPropertyName("joined_at")]
+    public DateTimeOffset JoinedAt
+    {
+        get; set;
+    }
 }
 
 public sealed class JoinedLessonReceipt
 {
-    [JsonPropertyName("session_id")] public Guid SessionId { get; set; }
+    [JsonPropertyName("session_id")]
+    public Guid SessionId
+    {
+        get; set;
+    }
     [JsonPropertyName("lesson_title")] public string LessonTitle { get; set; } = "";
 }
 
@@ -191,9 +235,21 @@ public sealed class JoinedLessonDetails
     [JsonPropertyName("school_level")] public string SchoolLevel { get; set; } = "";
     [JsonPropertyName("activity")] public string Activity { get; set; } = "";
     [JsonPropertyName("objectives")] public string Objectives { get; set; } = "";
-    [JsonPropertyName("duration_minutes")] public int DurationMinutes { get; set; }
-    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
-    [JsonPropertyName("gif_url")] public string? GifUrl { get; set; }
+    [JsonPropertyName("duration_minutes")]
+    public int DurationMinutes
+    {
+        get; set;
+    }
+    [JsonPropertyName("image_url")]
+    public string? ImageUrl
+    {
+        get; set;
+    }
+    [JsonPropertyName("gif_url")]
+    public string? GifUrl
+    {
+        get; set;
+    }
     [JsonPropertyName("session_status")] public string SessionStatus { get; set; } = "";
 }
 
@@ -205,10 +261,18 @@ public sealed class JoinedLessonStructureInfo
     [JsonPropertyName("school_level")] public string SchoolLevel { get; set; } = "";
     [JsonPropertyName("category")] public string Category { get; set; } = "";
     [JsonPropertyName("grade_level")] public string GradeLevel { get; set; } = "";
-    [JsonPropertyName("scheduled_date")] public string? ScheduledDate { get; set; }
+    [JsonPropertyName("scheduled_date")]
+    public string? ScheduledDate
+    {
+        get; set;
+    }
     [JsonPropertyName("activity")] public string Activity { get; set; } = "";
     [JsonPropertyName("objectives")] public string Objectives { get; set; } = "";
-    [JsonPropertyName("duration_minutes")] public int DurationMinutes { get; set; }
+    [JsonPropertyName("duration_minutes")]
+    public int DurationMinutes
+    {
+        get; set;
+    }
     [JsonPropertyName("session_status")] public string SessionStatus { get; set; } = "";
 }
 
@@ -216,33 +280,77 @@ public sealed class JoinedLessonStructureInfo
 // Do not load the global student activity catalog into a joined lesson.
 public sealed class JoinedTeacherLessonContent
 {
-    [JsonPropertyName("activity")] public JoinedActivityInfo? Activity { get; set; }
+    [JsonPropertyName("activity")]
+    public JoinedActivityInfo? Activity
+    {
+        get; set;
+    }
     [JsonPropertyName("drills")] public List<JoinedDrillInfo> Drills { get; set; } = [];
     [JsonPropertyName("equipment")] public List<JoinedEquipmentInfo> Equipment { get; set; } = [];
 }
 
 public sealed class JoinedActivityInfo
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("description")] public string? Description { get; set; }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
 }
 
 public sealed class JoinedDrillInfo
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("description")] public string? Description { get; set; }
-    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
-    [JsonPropertyName("video_url")] public string? VideoUrl { get; set; }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
+    [JsonPropertyName("image_url")]
+    public string? ImageUrl
+    {
+        get; set;
+    }
+    [JsonPropertyName("video_url")]
+    public string? VideoUrl
+    {
+        get; set;
+    }
     [JsonPropertyName("steps")] public List<string> Steps { get; set; } = [];
 }
 
 public sealed class JoinedEquipmentInfo
 {
-    [JsonPropertyName("id")] public long Id { get; set; }
+    [JsonPropertyName("id")]
+    public long Id
+    {
+        get; set;
+    }
     [JsonPropertyName("name")] public string Name { get; set; } = "";
-    [JsonPropertyName("description")] public string? Description { get; set; }
-    [JsonPropertyName("image_url")] public string? ImageUrl { get; set; }
-    [JsonPropertyName("steps")] public string? Steps { get; set; }
+    [JsonPropertyName("description")]
+    public string? Description
+    {
+        get; set;
+    }
+    [JsonPropertyName("image_url")]
+    public string? ImageUrl
+    {
+        get; set;
+    }
+    [JsonPropertyName("steps")]
+    public string? Steps
+    {
+        get; set;
+    }
 }

@@ -325,10 +325,10 @@ public partial class ActivitiesPage : ContentPage
             var newActivity = activities.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
             if (newActivity is null)
             {
-                await DisplayAlertAsync("Error: Adding Subcategories","The activity was saved but could not be found to add subcategories","OK");
+                await DisplayAlertAsync("Error: Adding Subcategories", "The activity was saved but could not be found to add subcategories", "OK");
                 return;
             }
-            
+
             if (subcategories.Count > 0)
             {
                 ActivityError subcatResult = await MauiProgram.BusinessLogic.AddSubcat(newActivity.Id, name, subcategories);

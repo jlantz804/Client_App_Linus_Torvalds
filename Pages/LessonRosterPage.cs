@@ -24,7 +24,8 @@ public sealed class LessonRosterPage : ContentPage
 
         var refreshButton = new Button
         {
-            Text = "Refresh participants", BackgroundColor = Color.FromArgb("#216A50"),
+            Text = "Refresh participants",
+            BackgroundColor = Color.FromArgb("#216A50"),
             TextColor = Colors.White
         };
         refreshButton.Clicked += async (_, _) => await LoadAsync();
@@ -42,8 +43,10 @@ public sealed class LessonRosterPage : ContentPage
                 time.SetBinding(Label.TextProperty, new Binding(nameof(LessonParticipantInfo.JoinedAt), stringFormat: "Joined: {0:g}"));
                 return new Border
                 {
-                    Padding = 12, Margin = new Thickness(0, 0, 0, 8),
-                    BackgroundColor = Colors.White, Stroke = Color.FromArgb("#E1E9E4"),
+                    Padding = 12,
+                    Margin = new Thickness(0, 0, 0, 8),
+                    BackgroundColor = Colors.White,
+                    Stroke = Color.FromArgb("#E1E9E4"),
                     Content = new VerticalStackLayout { Children = { name, time } }
                 };
             })
@@ -69,8 +72,10 @@ public sealed class LessonRosterPage : ContentPage
         }, 0, 0);
         grid.Add(new Label
         {
-            Text = "Student roster", FontAttributes = FontAttributes.Bold,
-            FontSize = 20, TextColor = Color.FromArgb("#18352B")
+            Text = "Student roster",
+            FontAttributes = FontAttributes.Bold,
+            FontSize = 20,
+            TextColor = Color.FromArgb("#18352B")
         }, 0, 1);
         grid.Add(participantsView, 0, 2);
         Content = grid;
@@ -84,7 +89,11 @@ public sealed class LessonRosterPage : ContentPage
 
     private async Task LoadAsync()
     {
-        if (_loading || !Guid.TryParse(SessionId, out var id)) return;
+        if (_loading || !Guid.TryParse(SessionId, out var id))
+        {
+            return;
+        }
+
         _loading = true;
         try
         {
@@ -94,7 +103,11 @@ public sealed class LessonRosterPage : ContentPage
             _completeButton.IsEnabled = session.Status == "active";
             var participants = await _sessions.GetRosterAsync(id);
             _participants.Clear();
-            foreach (var participant in participants) _participants.Add(participant);
+            foreach (var participant in participants)
+            {
+                _participants.Add(participant);
+            }
+
             _count.Text = $"{_participants.Count} student(s) joined";
         }
         catch (Exception ex)
@@ -106,9 +119,17 @@ public sealed class LessonRosterPage : ContentPage
 
     private async Task CompleteAsync()
     {
-        if (!Guid.TryParse(SessionId, out var id)) return;
+        if (!Guid.TryParse(SessionId, out var id))
+        {
+            return;
+        }
+
         bool yes = await DisplayAlertAsync("End lesson", "Stop accepting new students?", "End lesson", "Cancel");
-        if (!yes) return;
+        if (!yes)
+        {
+            return;
+        }
+
         try
         {
             await _sessions.CompleteLessonAsync(id);

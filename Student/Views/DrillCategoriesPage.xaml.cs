@@ -35,11 +35,15 @@ public partial class DrillCategoriesPage : ContentPage
     private async void CategorySelected(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not string category || !int.TryParse(ActivityId, out var activityId))
+        {
             return;
+        }
 
         ((CollectionView)sender!).SelectedItem = null;
         if (category == "Drills")
+        {
             await Shell.Current.GoToAsync($"{StudentRoutes.Drills}?activityId={activityId}");
+        }
     }
 
     private async Task NavigateBackOnePageAsync()

@@ -62,7 +62,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     {
         base.OnAppearing();
         if (IsEquipmentList && !_hasLoadedEquipment)
+        {
             await LoadEquipmentAsync();
+        }
         else if (_section == "lessons" && !_hasLoadedLessonPlans)
         {
             await LoadLessonPlansAsync();
@@ -72,7 +74,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     private async Task LoadEquipmentAsync()
     {
         if (_activityService is not { } activityService || _isLoadingEquipment)
+        {
             return;
+        }
 
         _isLoadingEquipment = true;
         _equipmentLoadFailed = false;
@@ -170,7 +174,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
         if (_section == "activities")
         {
-            
+
             body.Children.Add(CreateSchoolLevelBanner());
         }
 
@@ -484,7 +488,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         if (_section == nameof(EquipmentDetails))
         {
             if (_equipmentModification is not { } modification)
+            {
                 return;
+            }
 
             body.Children.Add(new Image
             {
@@ -501,11 +507,11 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             {
                 AddSteps(body, "Modification Steps", modification.Steps);
             }
-               
+
             return;
         }
 
-        AddDetailSection(body, "Helpful strategies", $"Use these { _category.ToLowerInvariant() } supports to help students feel comfortable, confident, and included during activities.");
+        AddDetailSection(body, "Helpful strategies", $"Use these {_category.ToLowerInvariant()} supports to help students feel comfortable, confident, and included during activities.");
         AddSteps(body, "Try these supports", new[]
         {
             "Ask the student what support feels helpful.",
@@ -633,14 +639,19 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         var selectedItem = _section is "drills" or "support" or "lessons" ? item.Title : string.Empty;
         var parameters = $"section={Uri.EscapeDataString(section)}&category={Uri.EscapeDataString(category)}";
         if (!string.IsNullOrWhiteSpace(selectedItem))
+        {
             parameters += $"&item={Uri.EscapeDataString(selectedItem)}";
+        }
+
         await Shell.Current.GoToAsync($"{StudentRoutes.Catalog}?{parameters}");
     }
 
     private IReadOnlyList<CatalogItem> GetItems()
     {
         if (_section == "activities")
+        {
             return GetActivitiesForSchoolLevel();
+        }
 
         return _section switch
         {
@@ -782,7 +793,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         _ => $"Search {_category.ToLowerInvariant()}..."
     };
 
-    private string GetDrillDescription() => $"A { _item.ToLowerInvariant() } drill to help students practice basketball skills, build confidence, and participate at a comfortable pace.";
+    private string GetDrillDescription() => $"A {_item.ToLowerInvariant()} drill to help students practice basketball skills, build confidence, and participate at a comfortable pace.";
 
     private static string[] GetDrillSteps() =>
     [

@@ -44,10 +44,16 @@ public sealed class LessonPlan : BaseModel
     public string Objectives { get; set; } = string.Empty;
 
     [Column("image_url")]
-    public string? ImageUrl { get; set; }
+    public string? ImageUrl
+    {
+        get; set;
+    }
 
     [Column("gif_url")]
-    public string? GifUrl { get; set; }
+    public string? GifUrl
+    {
+        get; set;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasImage => !string.IsNullOrWhiteSpace(ImageUrl);
@@ -56,14 +62,20 @@ public sealed class LessonPlan : BaseModel
     public bool HasGif => !string.IsNullOrWhiteSpace(GifUrl);
 
     [Column("created_by")]
-    public string? CreatedBy { get; set; }
+    public string? CreatedBy
+    {
+        get; set;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string CreatorName { get; set; } = "Unknown teacher";
 
     // NEW: Only the plan owner can start a classroom session.
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool CanStartLesson { get; set; }
+    public bool CanStartLesson
+    {
+        get; set;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool CanManageLock
@@ -78,5 +90,8 @@ public sealed class LessonPlan : BaseModel
     }
 
     [Column("locked")]
-    public bool Locked { get; set; }
+    public bool Locked
+    {
+        get; set;
+    }
 }

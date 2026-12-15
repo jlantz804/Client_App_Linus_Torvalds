@@ -5,13 +5,16 @@ namespace Client_App;
 [QueryProperty(nameof(SelectedActivity), "activity")]
 public partial class EquipmentModificationsPage : ContentPage
 {
-    public ActivityItem? SelectedActivity { get; set; }
+    public ActivityItem? SelectedActivity
+    {
+        get; set;
+    }
     private long? _editingModificationId;
     private bool _isAdmin;
     public EquipmentModificationsPage()
     {
         InitializeComponent();
-        BindingContext= MauiProgram.BusinessLogic;
+        BindingContext = MauiProgram.BusinessLogic;
     }
 
     protected override async void OnAppearing()
@@ -26,7 +29,7 @@ public partial class EquipmentModificationsPage : ContentPage
 
         if (SelectedActivity is null)
         {
-           OpenEditorToggle.IsChecked = true;
+            OpenEditorToggle.IsChecked = true;
         }
     }
 
@@ -55,10 +58,10 @@ public partial class EquipmentModificationsPage : ContentPage
 
             ModificationsCollection.ItemsSource = activityModifications;
         }
-    catch (Exception exception)
-    {
-        await DisplayAlertAsync("Could not load modifications", exception.Message, "OK");
-    }
+        catch (Exception exception)
+        {
+            await DisplayAlertAsync("Could not load modifications", exception.Message, "OK");
+        }
     }
 
     private async void OnSaveClicked(object? sender, EventArgs e)
@@ -87,7 +90,7 @@ public partial class EquipmentModificationsPage : ContentPage
             result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps, locked);
         }
 
-        if(result != EquipmentModificationError.NoError)
+        if (result != EquipmentModificationError.NoError)
         {
             await DisplayAlertAsync("Save failed", "Could not save the equipment modification.", "OK");
             return;
@@ -112,7 +115,7 @@ public partial class EquipmentModificationsPage : ContentPage
         {
             return;
         }
-        bool confirmed = await DisplayAlertAsync( "Delete equipment modification",
+        bool confirmed = await DisplayAlertAsync("Delete equipment modification",
             $"Delete {modification.Name}?", "Delete", "Cancel");
 
         if (!confirmed)
@@ -131,7 +134,7 @@ public partial class EquipmentModificationsPage : ContentPage
 
         if (result != EquipmentModificationError.NoError)
         {
-            await DisplayAlertAsync( "Delete failed",
+            await DisplayAlertAsync("Delete failed",
                 "Could not delete the equipment modification.", "OK");
             return;
         }
@@ -153,7 +156,7 @@ public partial class EquipmentModificationsPage : ContentPage
         _editingModificationId = modification.Id;
 
         var activities = MauiProgram.BusinessLogic.Activities;
-        ActivityPicker.SelectedItem = activities.FirstOrDefault( 
+        ActivityPicker.SelectedItem = activities.FirstOrDefault(
             activity => activity.Id == modification.ActivityId);
 
         NameEntry.Text = modification.Name;
@@ -208,5 +211,5 @@ public partial class EquipmentModificationsPage : ContentPage
         DescriptionEntry.Text = "";
         ModificationStepsEntry.Text = "";
     }
-    
+
 }

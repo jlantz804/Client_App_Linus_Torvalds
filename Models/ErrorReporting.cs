@@ -1,4 +1,5 @@
 namespace Client_App.Models;
+
 public enum DrillError
 {
     NoError,

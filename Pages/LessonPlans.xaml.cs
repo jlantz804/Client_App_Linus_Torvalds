@@ -12,7 +12,10 @@ public partial class LessonPlans : ContentPage
     private readonly SupabaseService _supabase;
     // NEW: Joins and participant roster use controlled Supabase RPCs.
     private readonly LessonSessionService _lessonSessions;
-    public string? SchoolLevel { get; set; }
+    public string? SchoolLevel
+    {
+        get; set;
+    }
     private LessonPlan? _editingPlan;
     private FileResult? _pendingImage;
     private FileResult? _pendingGif;
@@ -363,7 +366,7 @@ public partial class LessonPlans : ContentPage
             await using (var source = await file.OpenReadAsync())
             await using (var destination = File.Create(temporaryPath))
             {
-                var buffer = new byte[81920]; 
+                var buffer = new byte[81920];
                 long totalBytes = 0;
                 int bytesRead;
                 while ((bytesRead = await source.ReadAsync(buffer.AsMemory(0, buffer.Length))) > 0)
@@ -586,7 +589,11 @@ public partial class LessonPlans : ContentPage
     // NEW: Teachers can start a session only for lesson plans they own.
     private async void OnStartLessonClicked(object? sender, EventArgs e)
     {
-        if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
+        if ((sender as Button)?.CommandParameter is not LessonPlan plan)
+        {
+            return;
+        }
+
         try
         {
             var session = await _lessonSessions.StartLessonAsync(plan.Id);
@@ -601,7 +608,11 @@ public partial class LessonPlans : ContentPage
     // NEW: Open the latest active lesson session (or most recent completed one).
     private async void OnViewRosterClicked(object? sender, EventArgs e)
     {
-        if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
+        if ((sender as Button)?.CommandParameter is not LessonPlan plan)
+        {
+            return;
+        }
+
         try
         {
             var sessions = await _lessonSessions.GetSessionsForPlanAsync(plan.Id);
