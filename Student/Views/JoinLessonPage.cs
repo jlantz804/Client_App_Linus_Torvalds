@@ -29,6 +29,15 @@ public sealed class JoinLessonPage : ContentPage
     private readonly Label _progressLabel = new() { FontSize = 15, TextColor = Color.FromArgb("#18352B") };
     private readonly ProgressBar _progressBar = new() { ProgressColor = Color.FromArgb("#216A50") };
     private readonly Button _joinButton = new() { Text = "Join Lesson", BackgroundColor = Color.FromArgb("#216A50"), TextColor = Colors.White };
+    private readonly Button _skipJoinSessionButton = new()
+    {
+        Text = "Skip join session",
+        FontSize = 12,
+        Padding = new Thickness(10, 6),
+        BackgroundColor = Color.FromArgb("#EDF3F8"),
+        TextColor = Color.FromArgb("#1464D2"),
+        CornerRadius = 8
+    };
     private readonly Button _refreshButton = new() { Text = "Refresh lesson", BackgroundColor = Color.FromArgb("#E8F5ED"), TextColor = Color.FromArgb("#216A50") };
     private readonly Button _differentLessonButton = new() { Text = "Join a different lesson", BackgroundColor = Colors.Transparent, TextColor = Color.FromArgb("#216A50") };
 
@@ -40,6 +49,8 @@ public sealed class JoinLessonPage : ContentPage
         _code.Keyboard = Keyboard.Text;
         _name.Keyboard = Keyboard.Text;
         _joinButton.Clicked += OnJoinClicked;
+        _skipJoinSessionButton.Clicked += async (_, _) =>
+            await Shell.Current.GoToAsync($"{StudentRoutes.Catalog}?section=lessons&lockedOnly=true");
         _refreshButton.Clicked += OnRefreshClicked;
         _differentLessonButton.Clicked += OnDifferentLessonClicked;
 
@@ -47,6 +58,7 @@ public sealed class JoinLessonPage : ContentPage
         _joinForm.Children.Add(_code);
         _joinForm.Children.Add(_name);
         _joinForm.Children.Add(_joinButton);
+        _joinForm.Children.Add(_skipJoinSessionButton);
 
         _joinedContent.Children.Add(new Label { Text = "You've joined!", TextColor = Color.FromArgb("#216A50"), FontAttributes = FontAttributes.Bold });
         _joinedContent.Children.Add(_title);
