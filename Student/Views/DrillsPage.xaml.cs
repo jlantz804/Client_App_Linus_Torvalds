@@ -18,8 +18,23 @@ public partial class DrillsPage : ContentPage
     public string ActivityName { get; private set; } = "Activity";
     public ObservableCollection<Drill> Drills { get; } = [];
     public bool HasNoDrills => Drills.Count == 0;
-    public bool IsLoading { get => _isLoading; private set { _isLoading = value; OnPropertyChanged(); } }
-    public string ErrorMessage { get => _errorMessage; private set { _errorMessage = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasError)); } }
+    public bool IsLoading
+    {
+        get => _isLoading; private set
+        {
+            _isLoading = value;
+            OnPropertyChanged();
+        }
+    }
+    public string ErrorMessage
+    {
+        get => _errorMessage; private set
+        {
+            _errorMessage = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasError));
+        }
+    }
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
     public DrillsPage(IActivityService activityService)
@@ -37,10 +52,14 @@ public partial class DrillsPage : ContentPage
     {
         base.OnAppearing();
         if (!int.TryParse(ActivityId, out var activityId))
+        {
             return;
+        }
 
         if (IsLoading)
+        {
             return;
+        }
 
         IsLoading = true;
         ErrorMessage = string.Empty;
@@ -81,14 +100,19 @@ public partial class DrillsPage : ContentPage
     {
         Drills.Clear();
         foreach (var drill in drills)
+        {
             Drills.Add(drill);
+        }
+
         OnPropertyChanged(nameof(HasNoDrills));
     }
 
     private async void DrillTapped(object? sender, TappedEventArgs e)
     {
         if ((sender as BindableObject)?.BindingContext is not Drill drill)
+        {
             return;
+        }
 
         await Shell.Current.GoToAsync($"{StudentRoutes.DrillDetails}?drillId={drill.Id}");
     }

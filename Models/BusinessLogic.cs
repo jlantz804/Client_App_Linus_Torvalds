@@ -18,15 +18,18 @@ public sealed record ActivityBatchResult(
             // Work Week: Collect human-readable outcomes for the Add Activity confirmation.
             var messages = new List<string>();
             // Work Week: Include the levels where the database insert succeeded.
-            if (Added.Count > 0) {
+            if (Added.Count > 0)
+            {
                 messages.Add("Added to: " + string.Join(", ", Added));
             }
             // Work Week: Report names that already existed rather than treating them as new inserts.
-            if (AlreadyExists.Count > 0) {
+            if (AlreadyExists.Count > 0)
+            {
                 messages.Add("Already existed in: " + string.Join(", ", AlreadyExists));
             }
             // Work Week: Describe levels that failed validation or database writes.
-            if (Failed.Count > 0) {
+            if (Failed.Count > 0)
+            {
                 messages.Add("Could not save: " + string.Join("; ", Failed));
             }
             // Work Week: Display each outcome group on its own line in the popup.
@@ -37,12 +40,18 @@ public sealed record ActivityBatchResult(
 
 public class BusinessLogic
 {
-    private IDatabase Database { get; set; }
+    private IDatabase Database
+    {
+        get; set;
+    }
 
     // Gets Drills ObservableCollection from Database.cs
     public ObservableCollection<Drill> Drills
     {
-        get { return Database.Drills; }
+        get
+        {
+            return Database.Drills;
+        }
     }
 
     // Creates Steps ObservableCollection for storing the steps of a Drill
@@ -51,12 +60,18 @@ public class BusinessLogic
     // Gets Activities ObservableCollection from Database.cs
     public ObservableCollection<ActivityItem> Activities
     {
-        get { return Database.Activities; }
+        get
+        {
+            return Database.Activities;
+        }
     }
 
     public ObservableCollection<ActivityItemSubcategory> Subcategories
     {
-        get { return Database.Subcategories; }
+        get
+        {
+            return Database.Subcategories;
+        }
     }
 
     public BusinessLogic(IDatabase database)
@@ -119,19 +134,28 @@ public class BusinessLogic
 
     /* Calls InsertDrill in Database but also validates the values input when creating
     a drill and checks the link entered for an image or video */
-    public async Task<DrillError> AddDrill(ActivityItem activity, ActivityItemSubcategory? subcategory, String name, String description,  String image, String video, List<string> steps, Boolean locked, String user)
+    public async Task<DrillError> AddDrill(
+        ActivityItem activity,
+        ActivityItemSubcategory? subcategory,
+        string name,
+        string description,
+        string image,
+        string video,
+        List<string> steps,
+        bool locked,
+        string user)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
         DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
-            return await Database.InsertDrill(new Drill(activity.Id ,activity.Name, subcategory?.Id, subcategory?.Name, name, description, image, video, steps, locked, user));
+            return await Database.InsertDrill(new Drill(
+                activity.Id, activity.Name, subcategory?.Id, subcategory?.Name,
+                name, description, image, video, steps, locked, user));
         }
-        else
-        {
-            return fieldsValid;
-        }
+
+        return fieldsValid;
     }
 
     private static bool IsCreator(Drill drill, string currentUser) =>
@@ -139,23 +163,31 @@ public class BusinessLogic
 
     private static bool CanModifyDrill(Drill drill, string currentUser, bool isAdmin) =>
         isAdmin || !drill.Locked || IsCreator(drill, currentUser);
+
     /* Calls UpdateDrill in Database but also validates the values input/changed when
     editing a drill and checks the link entered for an image and video and validates
     that the user can edit a drill based on their access */
-    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, ActivityItemSubcategory? subcategory,
-        string name, string description, string image, string video, List<string> steps,
-        bool locked, string currentUser, bool isAdmin)
+    public async Task<DrillError> EditDrill(
+        Drill drillToEdit,
+        ActivityItem activity,
+        ActivityItemSubcategory? subcategory,
+        string name,
+        string description,
+        string image,
+        string video,
+        List<string> steps,
+        bool locked,
+        string currentUser,
+        bool isAdmin)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
 
-        // Locked drills can only be edited by the creator or an admin
         if (!CanModifyDrill(drillToEdit, currentUser, isAdmin))
         {
             return DrillError.PermissionDenied;
         }
 
-        // Changing the lock setting is limited to the creator or an admin
         if (drillToEdit.Locked != locked && !isAdmin && !IsCreator(drillToEdit, currentUser))
         {
             return DrillError.PermissionDenied;
@@ -167,8 +199,9 @@ public class BusinessLogic
             return fieldsValid;
         }
 
-        return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name,
-            subcategory?.Id, subcategory?.Name, name, description, image, video, steps, locked);
+        return await Database.UpdateDrill(
+            drillToEdit, activity.Id, activity.Name, subcategory?.Id, subcategory?.Name,
+            name, description, image, video, steps, locked);
     }
 
     /* Calls DeleteDrill in Database and validates that the user can delete a drill
@@ -188,10 +221,14 @@ public class BusinessLogic
     from their Google Drive Folder which most teachers use */
     public static string NormalizeDriveUrl(string? url, bool isVideo)
     {
-        if (string.IsNullOrWhiteSpace(url)) { return string.Empty; }
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return string.Empty;
+        }
         url = url.Trim();
 
-        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase)) {
+        if (!url.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase))
+        {
             return url; // not Drive, leave it alone
         }
 
@@ -199,7 +236,8 @@ public class BusinessLogic
         var match = System.Text.RegularExpressions.Regex.Match(
             url, @"(?:/file/d/|[?&]id=)([A-Za-z0-9_-]{10,})");
 
-        if (!match.Success) {
+        if (!match.Success)
+        {
             return url; // e.g. a folder link, validation will reject it
         }
 
@@ -214,7 +252,7 @@ public class BusinessLogic
     public static bool IsDriveFolderLink(string? url) =>
         url?.Contains("drive.google.com", StringComparison.OrdinalIgnoreCase) == true &&
         url.Contains("/folders/", StringComparison.OrdinalIgnoreCase);
-    
+
     // Validate drill fields before saving.
     private DrillError DrillFieldsValid(string name, string description, string image, string video, List<string> steps)
     {
@@ -226,10 +264,12 @@ public class BusinessLogic
         {
             return DrillError.DescriptionTooShort;
         }
-        else if (IsDriveFolderLink(image)) {
+        else if (IsDriveFolderLink(image))
+        {
             return DrillError.InvalidImageLink;
         }
-        else if (IsDriveFolderLink(video)) {
+        else if (IsDriveFolderLink(video))
+        {
             return DrillError.InvalidVideoLink;
         }
         else if (steps.Count == 0)
@@ -238,7 +278,7 @@ public class BusinessLogic
         }
         else
         {
-            foreach(string step in steps)
+            foreach (string step in steps)
             {
                 if (step == "")
                 {
@@ -253,7 +293,7 @@ public class BusinessLogic
     /*
     This method gets passed in the values for an equipment modification and returns a Task<EquipmentModificationError> object.
     It gets this new object by creating an equipment modification and assigning its properties the new values that were passed in.
-    It gets the task object from calling the InsertEquipmentModification in the Database class. 
+    It gets the task object from calling the InsertEquipmentModification in the Database class.
     */
     public async Task<EquipmentModificationError> AddEquipmentModification(ActivityItem activity,
     string name, string description, string image, string steps, bool locked, List<string> schoolLevels)
@@ -268,7 +308,7 @@ public class BusinessLogic
         modification.Locked = locked; // assign passed in locked value to modification's Locked value
         modification.SchoolLevels = schoolLevels; // assign the pased in list of school levels to modifications SchoolLevels value
 
-        return await Database.InsertEquipmentModification(modification); // return the Tasks<EquipmentModifcationError> from calling the 
+        return await Database.InsertEquipmentModification(modification); // return the Tasks<EquipmentModifcationError> from calling the
                                                                          // InsertEquipmentModification method from the database class
     }
 
@@ -290,8 +330,8 @@ public class BusinessLogic
         return Database.DeleteEquipmentModificationsAsync(modification); // Calls the DeleteEquipmentModificationsAsync method from the database clas
                                                                          // passing in the modification
     }
-    /* This method updates the values of a current EquipmentModification object. It is passed in all the needed values for an EquipmentModificiation object, 
-    and creates an EquipmentModification object called modification, and assigns the passed in values to the modification properties. It then calls the 
+    /* This method updates the values of a current EquipmentModification object. It is passed in all the needed values for an EquipmentModificiation object,
+    and creates an EquipmentModification object called modification, and assigns the passed in values to the modification properties. It then calls the
     UpdateEquipmentModificationAsync method from the Database class passing the new EquipmentModification object.
     */
     public Task<EquipmentModificationError> UpdateEquipmentModificationAsync(long id, ActivityItem activity,
@@ -299,7 +339,7 @@ public class BusinessLogic
     {
         EquipmentModification modification = new EquipmentModification(); // creates a new EquipmentModification called modification
 
-        modification.Id = id; // 
+        modification.Id = id; //
         modification.ActivityId = activity.Id;
         modification.Name = name;
         modification.Description = description;

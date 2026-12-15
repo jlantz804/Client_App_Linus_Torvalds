@@ -118,7 +118,10 @@ public sealed class SupabaseService
             $"{SupabaseSettings.ProjectUrl.TrimEnd('/')}/storage/v1/object/lesson-media");
         request.Headers.TryAddWithoutValidation("apikey", SupabaseSettings.PublishableKey);
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-        request.Content = JsonContent.Create(new { prefixes = new[] { objectPath } });
+        request.Content = JsonContent.Create(new
+        {
+            prefixes = new[] { objectPath }
+        });
 
         using var response = await _equipmentHttp.SendAsync(request);
         if (!response.IsSuccessStatusCode)
@@ -189,7 +192,7 @@ public sealed class SupabaseService
     }
     // DrillsPage Methods - Gavin
     private async Task<HttpResponseMessage> SendRestAsync(HttpMethod method, string path, object? body = null)
-    { 
+    {
         string token = await GetActivitiesAccessTokenAsync();
 
         using var request = new HttpRequestMessage(method, SupabaseSettings.ProjectUrl + "/rest/v1/" + path);

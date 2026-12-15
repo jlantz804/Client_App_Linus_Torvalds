@@ -9,7 +9,7 @@ public sealed class JoinLessonPage : ContentPage
     private readonly Entry _code = new() { Placeholder = "Six-character code", MaxLength = 6, CharacterSpacing = 2, TextTransform = TextTransform.Uppercase };
     private readonly Entry _name = new() { Placeholder = "Student nickname (not full name)", MaxLength = 40 };
     // Retain the last joined session on this device, even when Shell recreates this page.
-    private const string LastJoinedSessionIdKey = "ape.lastJoinedLessonSessionId";
+    private const string _lastJoinedSessionIdKey = "ape.lastJoinedLessonSessionId";
     private Guid? _currentSessionId;
     private bool _isLoading;
     private readonly VerticalStackLayout _joinForm = new() { Spacing = 12 };
@@ -29,6 +29,15 @@ public sealed class JoinLessonPage : ContentPage
     private readonly Label _progressLabel = new() { FontSize = 15, TextColor = Color.FromArgb("#18352B") };
     private readonly ProgressBar _progressBar = new() { ProgressColor = Color.FromArgb("#216A50") };
     private readonly Button _joinButton = new() { Text = "Join Lesson", BackgroundColor = Color.FromArgb("#216A50"), TextColor = Colors.White };
+    private readonly Button _skipJoinSessionButton = new()
+    {
+        Text = "Skip join session",
+        FontSize = 12,
+        Padding = new Thickness(10, 6),
+        BackgroundColor = Color.FromArgb("#EDF3F8"),
+        TextColor = Color.FromArgb("#1464D2"),
+        CornerRadius = 8
+    };
     private readonly Button _refreshButton = new() { Text = "Refresh lesson", BackgroundColor = Color.FromArgb("#E8F5ED"), TextColor = Color.FromArgb("#216A50") };
     private readonly Button _differentLessonButton = new() { Text = "Join a different lesson", BackgroundColor = Colors.Transparent, TextColor = Color.FromArgb("#216A50") };
 
@@ -40,6 +49,8 @@ public sealed class JoinLessonPage : ContentPage
         _code.Keyboard = Keyboard.Text;
         _name.Keyboard = Keyboard.Text;
         _joinButton.Clicked += OnJoinClicked;
+        _skipJoinSessionButton.Clicked += async (_, _) =>
+            await Shell.Current.GoToAsync($"{StudentRoutes.Catalog}?section=lessons&lockedOnly=true");
         _refreshButton.Clicked += OnRefreshClicked;
         _differentLessonButton.Clicked += OnDifferentLessonClicked;
 
@@ -47,6 +58,7 @@ public sealed class JoinLessonPage : ContentPage
         _joinForm.Children.Add(_code);
         _joinForm.Children.Add(_name);
         _joinForm.Children.Add(_joinButton);
+        _joinForm.Children.Add(_skipJoinSessionButton);
 
         _joinedContent.Children.Add(new Label { Text = "You've joined!", TextColor = Color.FromArgb("#216A50"), FontAttributes = FontAttributes.Bold });
         _joinedContent.Children.Add(_title);
@@ -84,18 +96,26 @@ public sealed class JoinLessonPage : ContentPage
     {
         base.OnAppearing();
         if (_isLoading)
+        {
             return;
+        }
 
-        if (Guid.TryParse(Preferences.Get(LastJoinedSessionIdKey, string.Empty), out var sessionId))
+        if (Guid.TryParse(Preferences.Get(_lastJoinedSessionIdKey, string.Empty), out var sessionId))
+        {
             await RestoreJoinedLessonAsync(sessionId);
+        }
         else
+        {
             ShowJoinForm();
+        }
     }
 
     private async void OnJoinClicked(object? sender, EventArgs e)
     {
         if (_isLoading)
+        {
             return;
+        }
 
         var code = _code.Text?.Trim().ToUpperInvariant() ?? string.Empty;
         var name = _name.Text?.Trim() ?? string.Empty;
@@ -112,7 +132,7 @@ public sealed class JoinLessonPage : ContentPage
         {
             var receipt = await _lessons.JoinLessonAsync(code, name);
             // Save only the session identifier, never an auth token or classroom code.
-            Preferences.Set(LastJoinedSessionIdKey, receipt.SessionId.ToString("D"));
+            Preferences.Set(_lastJoinedSessionIdKey, receipt.SessionId.ToString("D"));
             await LoadJoinedLessonAsync(receipt.SessionId);
         }
         catch (Exception ex)
@@ -130,6 +150,7 @@ public sealed class JoinLessonPage : ContentPage
     {
         _isLoading = true;
         _refreshButton.IsEnabled = false;
+        _differentLessonButton.IsEnabled = false;
         _message.Text = "Opening your joined lesson...";
         try
         {
@@ -141,7 +162,9 @@ public sealed class JoinLessonPage : ContentPage
             // NEW: A refresh error must not throw students out of their lesson.
             // Keep the previously displayed content so they can retry without rejoining.
             if (preserveVisibleLesson && _currentSessionId == sessionId && _joinedContent.IsVisible)
+            {
                 _message.Text = $"Refresh failed. Your last loaded lesson is still visible. Try again: {ex.Message}";
+            }
             else
             {
                 // A saved session may no longer be accessible after a full app restart.
@@ -154,6 +177,7 @@ public sealed class JoinLessonPage : ContentPage
         {
             _isLoading = false;
             _refreshButton.IsEnabled = true;
+            _differentLessonButton.IsEnabled = true;
         }
     }
 
@@ -250,7 +274,9 @@ public sealed class JoinLessonPage : ContentPage
 
         // A failed refresh should not erase progress successfully loaded earlier.
         if (checklistRequestFailed && _progressSection.IsVisible && _teacherContent.Children.Count > 0)
+        {
             return;
+        }
 
         if (!loadedChecklist)
         {
@@ -276,18 +302,27 @@ public sealed class JoinLessonPage : ContentPage
         overview.Children.Add(CreateHeading("1. Lesson overview"));
         overview.Children.Add(CreateDescription($"School: {lesson.SchoolLevel}"));
         if (!string.IsNullOrWhiteSpace(structure?.GradeLevel))
+        {
             overview.Children.Add(CreateDescription($"Grade: {structure.GradeLevel}"));
+        }
+
         if (!string.IsNullOrWhiteSpace(structure?.Category))
+        {
             overview.Children.Add(CreateDescription($"Category: {structure.Category}"));
+        }
+
         if (!string.IsNullOrWhiteSpace(structure?.ScheduledDate))
+        {
             overview.Children.Add(CreateDescription($"Scheduled date: {structure.ScheduledDate}"));
+        }
+
         overview.Children.Add(CreateDescription($"Duration: {lesson.DurationMinutes} minutes"));
         overview.Children.Add(CreateDescription($"Lesson status: {lesson.SessionStatus}"));
         _lessonStructure.Children.Add(overview);
 
         var objectivesCard = CreateCard();
         objectivesCard.Children.Add(CreateHeading("2. Learning objectives"));
-        // Create a fresh label on every refresh to avoid reparenting MAUI controls.
+
         objectivesCard.Children.Add(CreateDescription(lesson.Objectives));
         _lessonStructure.Children.Add(objectivesCard);
     }
@@ -295,14 +330,22 @@ public sealed class JoinLessonPage : ContentPage
     private async void OnRefreshClicked(object? sender, EventArgs e)
     {
         if (_isLoading || _currentSessionId is not Guid sessionId)
+        {
             return;
+        }
+
         await RestoreJoinedLessonAsync(sessionId, preserveVisibleLesson: true);
     }
 
     private void OnDifferentLessonClicked(object? sender, EventArgs e)
     {
+        if (_isLoading)
+        {
+            return;
+        }
+
         // This switches screens; it does not remove the student from the roster.
-        Preferences.Remove(LastJoinedSessionIdKey);
+        Preferences.Remove(_lastJoinedSessionIdKey);
         _currentSessionId = null;
         _code.Text = string.Empty;
         _teacherContent.Children.Clear();
@@ -347,9 +390,13 @@ public sealed class JoinLessonPage : ContentPage
                 $"{(drill.Completed ? "✓" : "○")} {drill.Position}. {drill.Name}"));
             card.Children.Add(CreateDescription(drill.Completed ? "Completed" : "Not completed yet"));
             if (!string.IsNullOrWhiteSpace(drill.Description))
+            {
                 card.Children.Add(CreateDescription(drill.Description));
+            }
             for (var step = 0; step < drill.Steps.Count; step++)
+            {
                 card.Children.Add(CreateDescription($"{step + 1}. {drill.Steps[step]}"));
+            }
             AddRemoteImage(card, drill.ImageUrl);
             AddMediaLink(card, "Open drill video", drill.VideoUrl);
             _teacherContent.Children.Add(card);
@@ -358,16 +405,23 @@ public sealed class JoinLessonPage : ContentPage
 
     private void AppendSelectedActivityEquipment(IReadOnlyList<Client_App.JoinedEquipmentInfo> equipment)
     {
-        if (equipment.Count == 0) return;
+        if (equipment.Count == 0)
+        {
+            return;
+        }
         _teacherContent.Children.Add(CreateHeading("4. Equipment adaptations"));
         foreach (var modification in equipment)
         {
             var card = CreateCard();
             card.Children.Add(CreateHeading(modification.Name));
             if (!string.IsNullOrWhiteSpace(modification.Description))
+            {
                 card.Children.Add(CreateDescription(modification.Description));
+            }
             if (!string.IsNullOrWhiteSpace(modification.Steps))
+            {
                 card.Children.Add(CreateDescription(modification.Steps));
+            }
             AddRemoteImage(card, modification.ImageUrl);
             _teacherContent.Children.Add(card);
         }
@@ -393,30 +447,44 @@ public sealed class JoinLessonPage : ContentPage
                 $"{(activity.Completed ? "✓" : "○")} {activity.Position}. {activity.Name}"));
             card.Children.Add(CreateDescription(activity.Completed ? "Completed" : "Not completed yet"));
             if (!string.IsNullOrWhiteSpace(activity.Description))
+            {
                 card.Children.Add(CreateDescription(activity.Description));
+            }
 
             if (activity.Drills.Count > 0)
+            {
                 card.Children.Add(CreateHeading("Practice drills"));
+            }
             foreach (var drill in activity.Drills)
             {
                 card.Children.Add(CreateDescription($"Drill: {drill.Name}"));
                 if (!string.IsNullOrWhiteSpace(drill.Description))
+                {
                     card.Children.Add(CreateDescription(drill.Description));
+                }
                 for (var i = 0; i < drill.Steps.Count; i++)
+                {
                     card.Children.Add(CreateDescription($"{i + 1}. {drill.Steps[i]}"));
+                }
                 AddRemoteImage(card, drill.ImageUrl);
                 AddMediaLink(card, "Open drill video", drill.VideoUrl);
             }
 
             if (activity.Equipment.Count > 0)
+            {
                 card.Children.Add(CreateHeading("Equipment adaptations"));
+            }
             foreach (var equipment in activity.Equipment)
             {
                 card.Children.Add(CreateDescription($"Equipment: {equipment.Name}"));
                 if (!string.IsNullOrWhiteSpace(equipment.Description))
+                {
                     card.Children.Add(CreateDescription(equipment.Description));
+                }
                 if (!string.IsNullOrWhiteSpace(equipment.Steps))
+                {
                     card.Children.Add(CreateDescription(equipment.Steps));
+                }
                 AddRemoteImage(card, equipment.ImageUrl);
             }
 
@@ -433,23 +501,35 @@ public sealed class JoinLessonPage : ContentPage
         var activityCard = CreateCard();
         activityCard.Children.Add(CreateHeading(content.Activity?.Name ?? lesson.Activity));
         if (!string.IsNullOrWhiteSpace(content.Activity?.Description))
+        {
             activityCard.Children.Add(CreateDescription(content.Activity.Description));
+        }
         else
+        {
             activityCard.Children.Add(CreateDescription("No additional teacher-created activity description is linked yet."));
+        }
+
         _teacherContent.Children.Add(activityCard);
 
         _teacherContent.Children.Add(CreateHeading("4. Practice drills"));
         if (content.Drills.Count == 0)
+        {
             _teacherContent.Children.Add(CreateDescription("No teacher-created drills are linked to this selected activity yet."));
+        }
+
         foreach (var drill in content.Drills)
         {
             var card = CreateCard();
             card.Children.Add(CreateHeading(drill.Name));
             if (!string.IsNullOrWhiteSpace(drill.Description))
+            {
                 card.Children.Add(CreateDescription(drill.Description));
+            }
 
             for (var i = 0; i < drill.Steps.Count; i++)
+            {
                 card.Children.Add(CreateDescription($"{i + 1}. {drill.Steps[i]}"));
+            }
 
             AddRemoteImage(card, drill.ImageUrl);
             AddMediaLink(card, "Open drill video", drill.VideoUrl);
@@ -458,15 +538,24 @@ public sealed class JoinLessonPage : ContentPage
 
         _teacherContent.Children.Add(CreateHeading("5. Equipment adaptations"));
         if (content.Equipment.Count == 0)
+        {
             _teacherContent.Children.Add(CreateDescription("No teacher-created equipment adaptations are linked to this activity yet."));
+        }
+
         foreach (var equipment in content.Equipment)
         {
             var card = CreateCard();
             card.Children.Add(CreateHeading(equipment.Name));
             if (!string.IsNullOrWhiteSpace(equipment.Description))
+            {
                 card.Children.Add(CreateDescription(equipment.Description));
+            }
+
             if (!string.IsNullOrWhiteSpace(equipment.Steps))
+            {
                 card.Children.Add(CreateDescription(equipment.Steps));
+            }
+
             AddRemoteImage(card, equipment.ImageUrl);
             _teacherContent.Children.Add(card);
         }
@@ -498,7 +587,9 @@ public sealed class JoinLessonPage : ContentPage
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps)
+        {
             return;
+        }
 
         card.Children.Add(new Image
         {
@@ -509,11 +600,13 @@ public sealed class JoinLessonPage : ContentPage
         });
     }
 
-    private static void AddMediaLink(VerticalStackLayout card, string label, string? url)
+    private void AddMediaLink(VerticalStackLayout card, string label, string? url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
             uri.Scheme != Uri.UriSchemeHttps)
+        {
             return;
+        }
 
         var button = new Button
         {
@@ -521,7 +614,17 @@ public sealed class JoinLessonPage : ContentPage
             BackgroundColor = Color.FromArgb("#E8F5ED"),
             TextColor = Color.FromArgb("#216A50")
         };
-        button.Clicked += async (_, _) => await Launcher.Default.OpenAsync(uri);
+        button.Clicked += async (_, _) =>
+        {
+            try
+            {
+                await Launcher.Default.OpenAsync(uri);
+            }
+            catch (Exception)
+            {
+                _message.Text = "Could not open the media link.";
+            }
+        };
         card.Children.Add(button);
     }
 

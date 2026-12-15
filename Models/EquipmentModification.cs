@@ -7,17 +7,23 @@ namespace Client_App.Models;
 public sealed class EquipmentModification : BaseModel
 {
     [PrimaryKey("id", false)]
-    public long Id { get; set; }
+    public long Id
+    {
+        get; set;
+    }
 
     [Column("activity_id")]
-    public long ActivityId { get; set; }
+    public long ActivityId
+    {
+        get; set;
+    }
 
     [Column("name")]
     public string Name { get; set; } = "";
 
     [Column("image")]
     public string Image { get; set; } = "";
-    
+
 
     [Column("description")]
     public string Description { get; set; } = "";
@@ -26,11 +32,17 @@ public sealed class EquipmentModification : BaseModel
     public string Steps { get; set; } = "";
 
     [Column("locked")]
-    public bool Locked { get; set; }
+    public bool Locked
+    {
+        get; set;
+    }
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool CanEditOrDelete { get; set; }
-    
+    public bool CanEditOrDelete
+    {
+        get; set;
+    }
+
     [Column("school_levels")]
-    public List<string> SchoolLevels { get; set; } = new List<string>();
+    public List<string> SchoolLevels { get; set; } = new();
 }

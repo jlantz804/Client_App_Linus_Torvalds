@@ -42,7 +42,9 @@ public partial class DrillDetailsPage : ContentPage
             // it as a video stream.
             var imageUrl = (IsGifUrl(Drill?.VideoUrl) ? Drill?.VideoUrl : Drill?.ImageUrl)?.Trim();
             if (string.IsNullOrWhiteSpace(imageUrl))
+            {
                 return null;
+            }
 
             // Database image_url values are normally web URLs. Also allow a
             // bundled/local image path so existing records can use app assets.
@@ -56,10 +58,14 @@ public partial class DrillDetailsPage : ContentPage
     private static bool IsGifUrl(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
+        {
             return false;
+        }
 
         if (TryGetGoogleDriveFileId(value, out _))
+        {
             return true;
+        }
 
         var path = Uri.TryCreate(value, UriKind.Absolute, out var uri)
             ? uri.AbsolutePath
@@ -71,7 +77,9 @@ public partial class DrillDetailsPage : ContentPage
     {
         if (!TryGetGoogleDriveFileId(imageUrl, out var fileId) ||
             !Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri))
+        {
             return imageUrl;
+        }
 
         var directUrl = $"https://drive.google.com/uc?export=view&id={Uri.EscapeDataString(fileId)}";
         var resourceKey = uri.Query.TrimStart('?').Split('&')
@@ -87,20 +95,28 @@ public partial class DrillDetailsPage : ContentPage
         fileId = string.Empty;
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
             !uri.Host.Equals("drive.google.com", StringComparison.OrdinalIgnoreCase))
+        {
             return false;
+        }
 
         var pathParts = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         var fileIndex = Array.FindIndex(pathParts, part => part.Equals("d", StringComparison.OrdinalIgnoreCase));
         if (fileIndex >= 0 && fileIndex + 1 < pathParts.Length)
+        {
             fileId = pathParts[fileIndex + 1];
+        }
         else if (uri.AbsolutePath.Equals("/open", StringComparison.OrdinalIgnoreCase) ||
                  uri.AbsolutePath.Equals("/uc", StringComparison.OrdinalIgnoreCase))
+        {
             fileId = uri.Query.TrimStart('?').Split('&')
                 .Select(part => part.Split('=', 2))
                 .FirstOrDefault(pair => pair.Length == 2 && pair[0] == "id")?[1] ?? string.Empty;
+        }
 
         if (string.IsNullOrWhiteSpace(fileId))
+        {
             return false;
+        }
 
         fileId = Uri.UnescapeDataString(fileId);
         return true;
@@ -122,13 +138,19 @@ public partial class DrillDetailsPage : ContentPage
     {
         base.OnAppearing();
         if (!int.TryParse(DrillId, out var drillId))
+        {
             return;
+        }
 
         Drill = await _activityService.GetDrillAsync(drillId);
         Steps.Clear();
         if (Drill is not null)
+        {
             for (var i = 0; i < Drill.Steps.Count; i++)
+            {
                 Steps.Add(new DrillStep(i + 1, Drill.Steps[i]));
+            }
+        }
     }
 
     private Uri? GetVideoUri()
@@ -156,24 +178,32 @@ public partial class DrillDetailsPage : ContentPage
     {
         string? videoId = null;
         if (uri.Host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase))
+        {
             videoId = uri.AbsolutePath.Trim('/').Split('/').FirstOrDefault();
+        }
         else if (uri.Host.EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase) ||
                  uri.Host.EndsWith("youtube-nocookie.com", StringComparison.OrdinalIgnoreCase))
         {
             if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase))
+            {
                 videoId = uri.Query.TrimStart('?').Split('&')
                     .Select(part => part.Split('=', 2))
                     .FirstOrDefault(pair => pair.Length == 2 && pair[0] == "v")?[1];
+            }
             else if (uri.AbsolutePath.StartsWith("/embed/", StringComparison.OrdinalIgnoreCase) ||
                      uri.AbsolutePath.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase))
+            {
                 videoId = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+            }
         }
         else if (uri.Host.EndsWith("vimeo.com", StringComparison.OrdinalIgnoreCase))
         {
             videoId = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)
                 .LastOrDefault(part => part.All(char.IsDigit));
             if (!string.IsNullOrWhiteSpace(videoId))
+            {
                 return $"https://player.vimeo.com/video/{Uri.EscapeDataString(videoId)}";
+            }
         }
 
         return string.IsNullOrWhiteSpace(videoId)

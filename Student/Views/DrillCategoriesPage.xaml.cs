@@ -34,19 +34,26 @@ public partial class DrillCategoriesPage : ContentPage
             Categories.Clear();
             Categories.Add(new DrillCategoryOption("Drills", null));
             foreach (var subcategory in await StudentDrillData.GetSubcategoriesAsync(activityId))
+            {
                 Categories.Add(new DrillCategoryOption(subcategory.Name, subcategory.Id));
+            }
         }
     }
 
     private async void CategorySelected(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not DrillCategoryOption category || !int.TryParse(ActivityId, out var activityId))
+        {
             return;
+        }
 
         ((CollectionView)sender!).SelectedItem = null;
         var route = $"{StudentRoutes.Drills}?activityId={activityId}";
         if (category.SubcategoryId is long subcategoryId)
+        {
             route += $"&subcategoryId={subcategoryId}";
+        }
+
         await Shell.Current.GoToAsync(route);
     }
 

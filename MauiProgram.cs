@@ -1,6 +1,7 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 
 namespace Client_App;
+
 using Client_App.Models;
 
 public static class MauiProgram
@@ -29,9 +30,9 @@ public static class MauiProgram
 
         // Rishi: Activities now use BusinessLogic -> IDatabase -> Database.
         builder.Services.AddSingleton<BusinessLogic>(MauiProgram.BusinessLogic);
-		builder.Services.AddTransient<ActivitiesPage>();
-		builder.Services.AddTransient<EquipmentModificationsPage>();
-		builder.Services.AddTransient<DrillsPage>();
+        builder.Services.AddTransient<ActivitiesPage>();
+        builder.Services.AddTransient<EquipmentModificationsPage>();
+        builder.Services.AddTransient<DrillsPage>();
 
         // Student app services. Separate Supabase client: students use a read-only UI.
         builder.Services.AddSingleton<APEStudentAI.Database.IActivityRepository>(_ =>

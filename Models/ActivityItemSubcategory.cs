@@ -34,10 +34,10 @@ public sealed class ActivityItemSubcategory : BaseModel
         get; set;
     }
 
-    public ActivityItemSubcategory ()
+    public ActivityItemSubcategory()
     {
     }
-    
+
     public ActivityItemSubcategory(long activityId, string activityName, string name)
     {
         ActivityId = activityId;

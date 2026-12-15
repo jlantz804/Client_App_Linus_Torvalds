@@ -35,7 +35,7 @@ public class Lessons
                 "High School" => "high",
                 _ => null
             };
-             // Default to empty list if the school level is unrecognized or null
+            // Default to empty list if the school level is unrecognized or null
             if (code is null)
             {
                 _activityCategories.Clear();
@@ -79,7 +79,7 @@ public class Lessons
             : null; // Return null if the activity is not found in the dictionary
     }
 
-    public bool IsCategoryReadOnly(string? schoolLevel) 
+    public bool IsCategoryReadOnly(string? schoolLevel)
     {
         return schoolLevel == "Elementary";
     }
@@ -192,7 +192,7 @@ public class Lessons
             Locked = locked
         };
 
-        if (editingPlan is null) 
+        if (editingPlan is null)
         {
             await _database.AddLessonPlanAsync(plan);
         }

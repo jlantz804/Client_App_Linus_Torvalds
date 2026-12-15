@@ -7,23 +7,38 @@ namespace APEStudentAI.Database.Models;
 public sealed class EquipmentModificationRecord : BaseModel
 {
     [PrimaryKey("id", false)]
-    public int Id { get; set; }
+    public int Id
+    {
+        get; set;
+    }
 
     [Column("activity_id")]
-    public int ActivityId { get; set; }
+    public int ActivityId
+    {
+        get; set;
+    }
 
     [Column("name")]
     public string Name { get; set; } = string.Empty;
 
     [Column("image")]
-    public string? ImageUrl { get; set; }
+    public string? ImageUrl
+    {
+        get; set;
+    }
 
     [Column("description")]
-    public string? Description { get; set; }
+    public string? Description
+    {
+        get; set;
+    }
 
     [Column("steps")]
-    public string? Steps { get; set; }
+    public string? Steps
+    {
+        get; set;
+    }
 
     [Column("school_levels")]
-    public List<string> SchoolLevels { get; set; } = new List<string>();
+    public List<string> SchoolLevels { get; set; } = new();
 }

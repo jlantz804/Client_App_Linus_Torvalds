@@ -21,7 +21,7 @@ public partial class Database : IDatabase
     private bool _readOnlyInitialized;
     public ObservableCollection<Drill> Drills { get; private set; } = new();
     public ObservableCollection<ActivityItem> Activities { get; private set; } = new();
-    public ObservableCollection<ActivityItemSubcategory> Subcategories {get; private set; } = new();
+    public ObservableCollection<ActivityItemSubcategory> Subcategories { get; private set; } = new();
 
     public Database()
     {
@@ -96,12 +96,13 @@ public partial class Database : IDatabase
 
             var activityNames = activities.ToDictionary(a => a.Id, a => a.Name);
             var subcatNames = subcategories.ToDictionary(s => s.Id, s => s.Name);
-           
+
             var names = activities.ToDictionary(a => a.Id, a => a.Name); // uses Dictionary to get relating activity name from id
 
             Activities.Clear();
             // populates an ObservableCollection with all Activities
-            foreach (var a in activities) {
+            foreach (var a in activities)
+            {
                 Activities.Add(a);
             }
 
@@ -157,7 +158,7 @@ public partial class Database : IDatabase
     /* Updates the drillToEdit with the input from the user creates a new Drill
     to pass into Supabase with all the changed or unchanged values as well as add
     to the Drills ObservableCollection the updated drill */
-    public async Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, long? subcategoryId, 
+    public async Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, long? subcategoryId,
         string? subcategoryName, string drillName, string description, string? image, string? video, List<string> steps, bool locked)
     {
         try
@@ -324,8 +325,8 @@ public partial class Database : IDatabase
     }
 
     /*
-    This method returns an Task containing an ObservableCollection of EquipmentModifications 
-    */ 
+    This method returns an Task containing an ObservableCollection of EquipmentModifications
+    */
     public async Task<ObservableCollection<EquipmentModification>> GetEquipmentModificationsAsync()
     {
         await InitializeClientAsync(); // initializes the client
@@ -347,7 +348,7 @@ public partial class Database : IDatabase
 
             var response = await _client.From<EquipmentModification>().Delete(modification); // Deletes the modification from the EquipmentModification table and assigns it the variable response
 
-            if(response.Models.Count == 0) // checks if response contains no rows
+            if (response.Models.Count == 0)
             {
                 return EquipmentModificationError.NoRowDeleted; // returns an EquipmentModificationError called NoRowDeleted
             }
@@ -371,14 +372,14 @@ public partial class Database : IDatabase
 
             var response = await _client.From<EquipmentModification>().Update(modification); // from the Equipment modification updates the modification and assigns it to response variable
 
-            if(response.Models.Count == 0) // checks if no response contains no rows
+            if (response.Models.Count == 0)
             {
                 return EquipmentModificationError.EditError; // returns an EquipmentModificationError called EditError
             }
 
             return EquipmentModificationError.NoError; // retursn an EquipmentModificationError called NoError
         }
-        catch(Exception ex) // catches a potential exception
+        catch (Exception ex)
         {
             Console.WriteLine($"Edit failed: {ex}"); // prints the exception caught
             return EquipmentModificationError.EditError; // returns an EquipmentModificationError called EditError
@@ -444,7 +445,11 @@ public partial class Database : IDatabase
             using var request = await CreateActivityRequestAsync(HttpMethod.Post, "activities");
             // Work Week: Serialize the category foreign key and name as JSON.
             request.Content = new StringContent(
-                JsonSerializer.Serialize(new { category_id = categoryId, name }),
+                JsonSerializer.Serialize(new
+                {
+                    category_id = categoryId,
+                    name
+                }),
                 Encoding.UTF8, "application/json");
             // Work Week: Avoid downloading a full inserted record when the UI only needs success.
             request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");

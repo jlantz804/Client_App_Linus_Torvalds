@@ -18,6 +18,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     private bool _lessonPlansLoadFailed;
     private LessonPlan? _lessonPlan;
     private string _section;
+    private bool _lockedLessonPlansOnly;
     private string _category = string.Empty;
     private string _item = string.Empty;
     private int? _equipmentActivityId;
@@ -48,6 +49,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     public void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         _section = query.TryGetValue("section", out var section) ? section?.ToString() ?? _defaultSection : _defaultSection;
+        _lockedLessonPlansOnly = query.TryGetValue("lockedOnly", out var lockedOnly)
+            && bool.TryParse(lockedOnly?.ToString(), out var isLockedOnly)
+            && isLockedOnly;
         _category = query.TryGetValue("category", out var category) ? category?.ToString() ?? string.Empty : string.Empty;
         _item = query.TryGetValue("item", out var item) ? item?.ToString() ?? string.Empty : string.Empty;
         _equipmentActivityId = query.TryGetValue("activityId", out var activityId) && activityId is int id ? id : null;
@@ -62,7 +66,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     {
         base.OnAppearing();
         if (IsEquipmentList && !_hasLoadedEquipment)
+        {
             await LoadEquipmentAsync();
+        }
         else if (_section == "lessons" && !_hasLoadedLessonPlans)
         {
             await LoadLessonPlansAsync();
@@ -72,7 +78,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     private async Task LoadEquipmentAsync()
     {
         if (_activityService is not { } activityService || _isLoadingEquipment)
+        {
             return;
+        }
 
         _isLoadingEquipment = true;
         _equipmentLoadFailed = false;
@@ -127,11 +135,13 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         {
             var selectedSchoolLevel = NormalizeLessonSchoolLevel(
                 Preferences.Get(StudentHomePage.SchoolLevelPreferenceKey, "Elementary School"));
-            _lessonPlans = (await _database.GetLessonPlansAsync())
+            var lessonPlans = (await _database.GetLessonPlansAsync())
                 .Where(plan => string.Equals(
                     NormalizeLessonSchoolLevel(plan.SchoolLevel),
                     selectedSchoolLevel,
-                    StringComparison.OrdinalIgnoreCase))
+                    StringComparison.OrdinalIgnoreCase));
+
+            _lessonPlans = lessonPlans
                 .OrderBy(plan => plan.Title, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
             _hasLoadedLessonPlans = true;
@@ -171,7 +181,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
         if (_section == "activities")
         {
-            
+
             body.Children.Add(CreateSchoolLevelBanner());
         }
 
@@ -275,7 +285,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         {
             Text = _lessonPlansLoadFailed ? "Couldn’t load lesson plans."
                 : _isLoadingLessonPlans ? "Loading lesson plans…"
-                : "No lesson plans are available.",
+                : _lockedLessonPlansOnly
+                    ? "No completed lesson plans are available for this school level."
+                    : "No lesson plans are available.",
             TextColor = Color.FromArgb("#667085"),
             HorizontalTextAlignment = TextAlignment.Center
         });
@@ -490,7 +502,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         if (_section == nameof(EquipmentDetails))
         {
             if (_equipmentModification is not { } modification)
+            {
                 return;
+            }
 
             body.Children.Add(new Image
             {
@@ -508,11 +522,11 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             {
                 AddSteps(body, "Modification Steps", modification.Steps);
             }
-               
+
             return;
         }
 
-        AddDetailSection(body, "Helpful strategies", $"Use these { _category.ToLowerInvariant() } supports to help students feel comfortable, confident, and included during activities.");
+        AddDetailSection(body, "Helpful strategies", $"Use these {_category.ToLowerInvariant()} supports to help students feel comfortable, confident, and included during activities.");
         AddSteps(body, "Try these supports", new[]
         {
             "Ask the student what support feels helpful.",
@@ -640,14 +654,19 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         var selectedItem = _section is "drills" or "support" or "lessons" ? item.Title : string.Empty;
         var parameters = $"section={Uri.EscapeDataString(section)}&category={Uri.EscapeDataString(category)}";
         if (!string.IsNullOrWhiteSpace(selectedItem))
+        {
             parameters += $"&item={Uri.EscapeDataString(selectedItem)}";
+        }
+
         await Shell.Current.GoToAsync($"{StudentRoutes.Catalog}?{parameters}");
     }
 
     private IReadOnlyList<CatalogItem> GetItems()
     {
         if (_section == "activities")
+        {
             return GetActivitiesForSchoolLevel();
+        }
 
         return _section switch
         {
@@ -671,7 +690,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             ],
             "drills" => GetDrills(),
             "equipment" or nameof(EquipmentModificationSelectionPage) => _equipmentItems,
-            "lessons" => _lessonPlans.Select(plan => new CatalogItem(
+            "lessons" => _lessonPlans
+                .Where(plan => !_lockedLessonPlansOnly || plan.Locked)
+                .Select(plan => new CatalogItem(
                 plan.Title,
                 $"{plan.SchoolLevel} · Grade {plan.GradeLevel} · {plan.Activity}",
                 "☷",
@@ -789,7 +810,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         _ => $"Search {_category.ToLowerInvariant()}..."
     };
 
-    private string GetDrillDescription() => $"A { _item.ToLowerInvariant() } drill to help students practice basketball skills, build confidence, and participate at a comfortable pace.";
+    private string GetDrillDescription() => $"A {_item.ToLowerInvariant()} drill to help students practice basketball skills, build confidence, and participate at a comfortable pace.";
 
     private static string[] GetDrillSteps() =>
     [

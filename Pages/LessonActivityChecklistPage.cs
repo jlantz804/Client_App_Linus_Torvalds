@@ -14,7 +14,8 @@ public sealed class LessonActivityChecklistPage : ContentPage
     private readonly Button _startButton = new()
     {
         Text = "Confirm drills and start lesson",
-        BackgroundColor = Color.FromArgb("#216A50"), TextColor = Colors.White,
+        BackgroundColor = Color.FromArgb("#216A50"),
+        TextColor = Colors.White,
         IsEnabled = false
     };
     private readonly List<(LessonDrillOption Drill, CheckBox Checkbox)> _items = [];
@@ -30,7 +31,8 @@ public sealed class LessonActivityChecklistPage : ContentPage
 
         var cancel = new Button
         {
-            Text = "Cancel", BackgroundColor = Color.FromArgb("#E8F5ED"),
+            Text = "Cancel",
+            BackgroundColor = Color.FromArgb("#E8F5ED"),
             TextColor = Color.FromArgb("#216A50")
         };
         cancel.Clicked += async (_, _) => await Navigation.PopModalAsync();
@@ -140,9 +142,11 @@ public sealed class LessonActivityChecklistPage : ContentPage
 
     private async void OnStartClicked(object? sender, EventArgs e)
     {
-        if (_busy) return;
+        if (_busy)
+            return;
         var selected = _items.Where(x => x.Checkbox.IsChecked).Select(x => x.Drill.Id).ToArray();
-        if (selected.Length == 0) return;
+        if (selected.Length == 0)
+            return;
 
         _busy = true;
         _startButton.IsEnabled = false;

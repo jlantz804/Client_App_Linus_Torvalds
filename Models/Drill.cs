@@ -76,7 +76,7 @@ public sealed class Drill : BaseModel
     [Column("created_by")]
     [JsonPropertyName("created_by")]
     public string CreatedBy { get; set; } = string.Empty;
-    
+
     [JsonIgnore]
     public string CreatorName { get; set; } = "Unknown teacher";
 
@@ -128,4 +128,4 @@ public class StepItem : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
-} 
+}

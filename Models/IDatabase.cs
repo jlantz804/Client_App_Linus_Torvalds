@@ -4,9 +4,18 @@ namespace Client_App.Models;
 
 public interface IDatabase
 {
-    public ObservableCollection<Drill> Drills { get; }
-    ObservableCollection<ActivityItem> Activities { get; }
-    ObservableCollection<ActivityItemSubcategory> Subcategories { get; }
+    public ObservableCollection<Drill> Drills
+    {
+        get;
+    }
+    ObservableCollection<ActivityItem> Activities
+    {
+        get;
+    }
+    ObservableCollection<ActivityItemSubcategory> Subcategories
+    {
+        get;
+    }
     public Task SelectAllDrills();
     public Task<DrillError> InsertDrill(Drill drillToInsert);
     Task<DrillError> UpdateDrill(Drill drillToEdit, long activityId, string activityName, long? subcategoryId, string? subcategoryName, string drillName, string description, string? image, string? video, List<string> steps, bool locked);

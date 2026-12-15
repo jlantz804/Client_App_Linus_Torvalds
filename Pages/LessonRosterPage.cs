@@ -29,7 +29,8 @@ public sealed class LessonRosterPage : ContentPage
 
         var refreshButton = new Button
         {
-            Text = "Refresh participants", BackgroundColor = Color.FromArgb("#216A50"),
+            Text = "Refresh participants",
+            BackgroundColor = Color.FromArgb("#216A50"),
             TextColor = Colors.White
         };
         refreshButton.Clicked += async (_, _) => await LoadAsync();
@@ -47,8 +48,10 @@ public sealed class LessonRosterPage : ContentPage
                 time.SetBinding(Label.TextProperty, new Binding(nameof(LessonParticipantInfo.JoinedAt), stringFormat: "Joined: {0:g}"));
                 return new Border
                 {
-                    Padding = 12, Margin = new Thickness(0, 0, 0, 8),
-                    BackgroundColor = Colors.White, Stroke = Color.FromArgb("#E1E9E4"),
+                    Padding = 12,
+                    Margin = new Thickness(0, 0, 0, 8),
+                    BackgroundColor = Colors.White,
+                    Stroke = Color.FromArgb("#E1E9E4"),
                     Content = new VerticalStackLayout { Children = { name, time } }
                 };
             })
@@ -88,8 +91,10 @@ public sealed class LessonRosterPage : ContentPage
         grid.Add(activityPanel, 0, 1);
         grid.Add(new Label
         {
-            Text = "Student roster", FontAttributes = FontAttributes.Bold,
-            FontSize = 20, TextColor = Color.FromArgb("#18352B")
+            Text = "Student roster",
+            FontAttributes = FontAttributes.Bold,
+            FontSize = 20,
+            TextColor = Color.FromArgb("#18352B")
         }, 0, 2);
         grid.Add(participantsView, 0, 3);
         Content = grid;
@@ -103,7 +108,11 @@ public sealed class LessonRosterPage : ContentPage
 
     private async Task LoadAsync()
     {
-        if (_loading || !Guid.TryParse(SessionId, out var id)) return;
+        if (_loading || !Guid.TryParse(SessionId, out var id))
+        {
+            return;
+        }
+
         _loading = true;
         try
         {
@@ -114,7 +123,9 @@ public sealed class LessonRosterPage : ContentPage
             // Newly started lessons track selected drills, not the entire activity catalog.
             var selectedDrills = await _sessions.GetTeacherSessionDrillsAsync(id);
             if (selectedDrills.Drills.Count > 0)
+            {
                 RenderDrillProgress(id, selectedDrills, session.Status == "active");
+            }
             else
             {
                 // Keep progress for lessons started before the drill-selection update.
@@ -123,7 +134,11 @@ public sealed class LessonRosterPage : ContentPage
             }
             var participants = await _sessions.GetRosterAsync(id);
             _participants.Clear();
-            foreach (var participant in participants) _participants.Add(participant);
+            foreach (var participant in participants)
+            {
+                _participants.Add(participant);
+            }
+
             _count.Text = $"{_participants.Count} student(s) joined";
         }
         catch (Exception ex)
@@ -153,17 +168,24 @@ public sealed class LessonRosterPage : ContentPage
                 previousGroup = group;
                 _activityChecklist.Children.Add(new Label
                 {
-                    Text = group, FontSize = 15, FontAttributes = FontAttributes.Bold,
+                    Text = group,
+                    FontSize = 15,
+                    FontAttributes = FontAttributes.Bold,
                     TextColor = Color.FromArgb("#216A50")
                 });
             }
 
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitionCollection
-                { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 10 };
+            var row = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitionCollection
+                { new(GridLength.Star), new(GridLength.Auto) },
+                ColumnSpacing = 10
+            };
             row.Add(new Label
             {
                 Text = $"{(drill.Completed ? "✓" : "○")} {drill.Position}. {drill.Name}",
-                FontSize = 15, VerticalTextAlignment = TextAlignment.Center,
+                FontSize = 15,
+                VerticalTextAlignment = TextAlignment.Center,
                 TextColor = Color.FromArgb("#18352B")
             }, 0, 0);
             var toggle = new Button
@@ -182,7 +204,10 @@ public sealed class LessonRosterPage : ContentPage
 
     private async Task SetDrillProgressAsync(Guid sessionId, LessonSessionDrillInfo drill, Button button)
     {
-        if (_updatingActivity) return;
+        if (_updatingActivity)
+        {
+            return;
+        }
         _updatingActivity = true;
         button.IsEnabled = false;
         try
@@ -215,12 +240,17 @@ public sealed class LessonRosterPage : ContentPage
 
         foreach (var item in checklist.Activities)
         {
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitionCollection
-                { new(GridLength.Star), new(GridLength.Auto) }, ColumnSpacing = 10 };
+            var row = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitionCollection
+                { new(GridLength.Star), new(GridLength.Auto) },
+                ColumnSpacing = 10
+            };
             row.Add(new Label
             {
                 Text = $"{(item.Completed ? "✓" : "○")} {item.Position}. {item.Name}",
-                FontSize = 15, VerticalTextAlignment = TextAlignment.Center,
+                FontSize = 15,
+                VerticalTextAlignment = TextAlignment.Center,
                 TextColor = Color.FromArgb("#18352B")
             }, 0, 0);
             var toggle = new Button
@@ -239,7 +269,10 @@ public sealed class LessonRosterPage : ContentPage
 
     private async Task SetProgressAsync(Guid sessionId, LessonSessionActivityInfo item, Button button)
     {
-        if (_updatingActivity) return;
+        if (_updatingActivity)
+        {
+            return;
+        }
         _updatingActivity = true;
         button.IsEnabled = false;
         try
@@ -260,9 +293,17 @@ public sealed class LessonRosterPage : ContentPage
 
     private async Task CompleteAsync()
     {
-        if (!Guid.TryParse(SessionId, out var id)) return;
+        if (!Guid.TryParse(SessionId, out var id))
+        {
+            return;
+        }
+
         bool yes = await DisplayAlertAsync("End lesson", "Stop accepting new students?", "End lesson", "Cancel");
-        if (!yes) return;
+        if (!yes)
+        {
+            return;
+        }
+
         try
         {
             await _sessions.CompleteLessonAsync(id);

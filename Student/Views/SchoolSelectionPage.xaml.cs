@@ -18,7 +18,9 @@ public partial class SchoolSelectionPage : ContentPage
     private async void SchoolSelected(object? sender, EventArgs e)
     {
         if (_isNavigating || sender is not Button { CommandParameter: string schoolLevel })
+        {
             return;
+        }
 
         _isNavigating = true;
         try

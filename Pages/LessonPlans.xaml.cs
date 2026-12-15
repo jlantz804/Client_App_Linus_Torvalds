@@ -12,7 +12,10 @@ public partial class LessonPlans : ContentPage
     private readonly SupabaseService _supabase;
     // NEW: Joins and participant roster use controlled Supabase RPCs.
     private readonly LessonSessionService _lessonSessions;
-    public string? SchoolLevel { get; set; }
+    public string? SchoolLevel
+    {
+        get; set;
+    }
     private LessonPlan? _editingPlan;
     private FileResult? _pendingImage;
     private FileResult? _pendingGif;
@@ -465,7 +468,10 @@ public partial class LessonPlans : ContentPage
         int requestVersion = ++_activityRequestVersion;
         ActivityPicker.ItemsSource = Array.Empty<string>();
         ActivityPicker.SelectedIndex = -1;
-        if (string.IsNullOrWhiteSpace(schoolLevel)) return;
+        if (string.IsNullOrWhiteSpace(schoolLevel))
+        {
+            return;
+        }
 
         try
         {
@@ -583,7 +589,11 @@ public partial class LessonPlans : ContentPage
     // First select drills for the activity already chosen in this lesson plan.
     private async void OnStartLessonClicked(object? sender, EventArgs e)
     {
-        if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
+        if ((sender as Button)?.CommandParameter is not LessonPlan plan)
+        {
+            return;
+        }
+
         try
         {
             var sessions = await _lessonSessions.GetSessionsForPlanAsync(plan.Id);
@@ -619,7 +629,11 @@ public partial class LessonPlans : ContentPage
     // NEW: Open the latest active lesson session (or most recent completed one).
     private async void OnViewRosterClicked(object? sender, EventArgs e)
     {
-        if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
+        if ((sender as Button)?.CommandParameter is not LessonPlan plan)
+        {
+            return;
+        }
+
         try
         {
             var sessions = await _lessonSessions.GetSessionsForPlanAsync(plan.Id);

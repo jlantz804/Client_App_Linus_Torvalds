@@ -7,7 +7,10 @@ namespace APEStudentAI.Database.Models;
 public sealed class ActivityCategoryRecord : BaseModel
 {
     [PrimaryKey("id", false)]
-    public int Id { get; set; }
+    public int Id
+    {
+        get; set;
+    }
 
     [Column("school_level")]
     public string SchoolLevel { get; set; } = string.Empty;
