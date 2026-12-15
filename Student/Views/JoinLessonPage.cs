@@ -185,6 +185,48 @@ public sealed class JoinLessonPage : ContentPage
         }
         ShowLessonStructure(lesson, structure);
 
+        // New lesson sessions list only the drills selected by the teacher for
+        // the activity specified in the plan (e.g. Basketball).
+        bool drillRequestFailed = false;
+        try
+        {
+            var selectedDrills = await _lessons.GetStudentSessionDrillsAsync(sessionId);
+            if (selectedDrills.Drills.Count > 0)
+            {
+                ShowSelectedDrillProgress(selectedDrills);
+                _details.Text = $"{lesson.SchoolLevel} · {selectedDrills.Activity} · {selectedDrills.Drills.Count} selected drills · {lesson.DurationMinutes} minutes · {lesson.SessionStatus}";
+                // Keep the activity's teacher-authored equipment adaptations, without
+                // displaying other unselected drills returned by the older content RPC.
+                try
+                {
+                    var content = await _lessons.GetJoinedTeacherContentAsync(sessionId);
+                    AppendSelectedActivityEquipment(content.Equipment);
+                }
+                catch (Exception)
+                {
+                    // Equipment is optional; the selected drills and progress still load.
+                }
+                return;
+            }
+        }
+        catch (Exception)
+        {
+            drillRequestFailed = true;
+            _message.Text = "Unable to refresh selected drills. Your previously loaded lesson is preserved.";
+        }
+        if (drillRequestFailed)
+        {
+            // Never show unselected drills from the general catalog on an RPC failure.
+            if (!(_progressSection.IsVisible && _teacherContent.Children.Count > 0))
+            {
+                _progressSection.IsVisible = false;
+                _teacherContent.Children.Clear();
+                _teacherContent.Children.Add(CreateDescription(
+                    "Selected drills could not be loaded. Check the drill-selection SQL migration and refresh again."));
+            }
+            return;
+        }
+
         // NEW: The session checklist is the authoritative student lesson outline.
         // Fall back to the original single-activity view for older sessions.
         bool loadedChecklist = false;
@@ -275,6 +317,60 @@ public sealed class JoinLessonPage : ContentPage
         _joinForm.IsVisible = true;
         _joinedContent.IsVisible = false;
         _pageHeading.Text = "Join your teacher's lesson";
+    }
+
+    // Students see exactly the teacher's selected drills, not all available drills.
+    private void ShowSelectedDrillProgress(Client_App.LessonSessionDrillList outline)
+    {
+        _teacherContent.Children.Clear();
+        var total = outline.Drills.Count;
+        var completed = outline.Drills.Count(drill => drill.Completed);
+        var percentage = total == 0 ? 0 : (int)Math.Round(completed * 100.0 / total);
+        _progressLabel.Text = $"{completed} of {total} drills completed ({percentage}%)";
+        _progressBar.Progress = total == 0 ? 0 : (double)completed / total;
+        _progressSection.IsVisible = true;
+
+        _teacherContent.Children.Add(CreateHeading($"3. {outline.Activity} – selected drills"));
+        string? previousSubcategory = null;
+        foreach (var drill in outline.Drills)
+        {
+            string subcategory = string.IsNullOrWhiteSpace(drill.SubcategoryName)
+                ? "General drills" : drill.SubcategoryName.Trim();
+            if (!string.Equals(previousSubcategory, subcategory, StringComparison.Ordinal))
+            {
+                previousSubcategory = subcategory;
+                _teacherContent.Children.Add(CreateHeading(subcategory));
+            }
+
+            var card = CreateCard();
+            card.Children.Add(CreateHeading(
+                $"{(drill.Completed ? "✓" : "○")} {drill.Position}. {drill.Name}"));
+            card.Children.Add(CreateDescription(drill.Completed ? "Completed" : "Not completed yet"));
+            if (!string.IsNullOrWhiteSpace(drill.Description))
+                card.Children.Add(CreateDescription(drill.Description));
+            for (var step = 0; step < drill.Steps.Count; step++)
+                card.Children.Add(CreateDescription($"{step + 1}. {drill.Steps[step]}"));
+            AddRemoteImage(card, drill.ImageUrl);
+            AddMediaLink(card, "Open drill video", drill.VideoUrl);
+            _teacherContent.Children.Add(card);
+        }
+    }
+
+    private void AppendSelectedActivityEquipment(IReadOnlyList<Client_App.JoinedEquipmentInfo> equipment)
+    {
+        if (equipment.Count == 0) return;
+        _teacherContent.Children.Add(CreateHeading("4. Equipment adaptations"));
+        foreach (var modification in equipment)
+        {
+            var card = CreateCard();
+            card.Children.Add(CreateHeading(modification.Name));
+            if (!string.IsNullOrWhiteSpace(modification.Description))
+                card.Children.Add(CreateDescription(modification.Description));
+            if (!string.IsNullOrWhiteSpace(modification.Steps))
+                card.Children.Add(CreateDescription(modification.Steps));
+            AddRemoteImage(card, modification.ImageUrl);
+            _teacherContent.Children.Add(card);
+        }
     }
 
     // NEW: Show teacher-selected activities in order, with live completion status.

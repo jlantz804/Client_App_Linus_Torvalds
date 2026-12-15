@@ -580,7 +580,7 @@ public partial class LessonPlans : ContentPage
         PlanCountLabel.Text = _lessons.ConnectionStatus;
     }
 
-    // NEW: First let the teacher select their Activities; then generate the join code.
+    // First select drills for the activity already chosen in this lesson plan.
     private async void OnStartLessonClicked(object? sender, EventArgs e)
     {
         if ((sender as Button)?.CommandParameter is not LessonPlan plan) return;
@@ -590,16 +590,24 @@ public partial class LessonPlans : ContentPage
             var active = sessions.FirstOrDefault(session => session.Status == "active");
             if (active is not null)
             {
-                var outline = await _lessonSessions.GetTeacherSessionActivitiesAsync(active.Id);
-                if (outline.Activities.Count > 0)
+                // New lessons track their selected drills. Older lessons can still
+                // have activity-based progress, so reopen either kind of session.
+                var drillOutline = await _lessonSessions.GetTeacherSessionDrillsAsync(active.Id);
+                var hasDrills = drillOutline.Drills.Count > 0;
+                var hasOldActivities = false;
+                if (!hasDrills)
                 {
-                    // An ongoing lesson keeps its progress; do not restart the checklist.
+                    var oldOutline = await _lessonSessions.GetTeacherSessionActivitiesAsync(active.Id);
+                    hasOldActivities = oldOutline.Activities.Count > 0;
+                }
+                if (hasDrills || hasOldActivities)
+                {
                     await Shell.Current.GoToAsync($"{nameof(LessonRosterPage)}?sessionId={active.Id:D}");
                     return;
                 }
             }
 
-            // A previous interrupted start may have an active session without activities.
+            // A previous interrupted start may have an active session with no drills.
             await Navigation.PushModalAsync(new LessonActivityChecklistPage(_lessonSessions, plan, active?.Id));
         }
         catch (Exception ex)

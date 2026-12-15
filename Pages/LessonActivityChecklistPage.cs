@@ -2,7 +2,7 @@ using Client_App.Models;
 
 namespace Client_App;
 
-// Teacher chooses their own Activities or explicitly selects earlier unassigned Activities.
+// Teacher selects drills under the activity already chosen in the lesson plan.
 // This page is shown before the six-character join code is shared.
 public sealed class LessonActivityChecklistPage : ContentPage
 {
@@ -13,11 +13,11 @@ public sealed class LessonActivityChecklistPage : ContentPage
     private readonly Label _message = new() { TextColor = Color.FromArgb("#A64232"), FontSize = 14 };
     private readonly Button _startButton = new()
     {
-        Text = "Confirm activities and start lesson",
+        Text = "Confirm drills and start lesson",
         BackgroundColor = Color.FromArgb("#216A50"), TextColor = Colors.White,
         IsEnabled = false
     };
-    private readonly List<(LessonActivityOption Activity, CheckBox Checkbox)> _items = [];
+    private readonly List<(LessonDrillOption Drill, CheckBox Checkbox)> _items = [];
     private bool _busy;
 
     public LessonActivityChecklistPage(LessonSessionService sessions, LessonPlan plan, Guid? existingSessionId = null)
@@ -25,7 +25,7 @@ public sealed class LessonActivityChecklistPage : ContentPage
         _sessions = sessions;
         _plan = plan;
         _existingSessionId = existingSessionId;
-        Title = "Select lesson activities";
+        Title = "Select lesson drills";
         BackgroundColor = Color.FromArgb("#F4F7F5");
 
         var cancel = new Button
@@ -44,11 +44,11 @@ public sealed class LessonActivityChecklistPage : ContentPage
                 Spacing = 13,
                 Children =
                 {
-                    new Label { Text = "Prepare your lesson", FontSize = 27,
+                    new Label { Text = "Choose lesson drills", FontSize = 27,
                         FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#18352B") },
-                    new Label { Text = $"{plan.Title} · {plan.SchoolLevel}", FontSize = 15,
+                    new Label { Text = $"{plan.Title} · {plan.SchoolLevel} · {plan.Activity}", FontSize = 15,
                         TextColor = Color.FromArgb("#46574E") },
-                    new Label { Text = "Select activities for this lesson. Your activities and older shared activities without a recorded creator are available. Activities owned by other teachers remain hidden.",
+                    new Label { Text = $"Only drills linked to {plan.Activity} are shown below. Select the drills students will practice during this lesson.",
                         FontSize = 14, TextColor = Color.FromArgb("#46574E") },
                     _choices, _message, _startButton, cancel
                 }
@@ -60,27 +60,42 @@ public sealed class LessonActivityChecklistPage : ContentPage
     {
         base.OnAppearing();
         if (!_busy && _items.Count == 0)
-            await LoadActivitiesAsync();
+            await LoadDrillsAsync();
     }
 
-    private async Task LoadActivitiesAsync()
+    private async Task LoadDrillsAsync()
     {
         _busy = true;
-        _message.Text = "Loading your activities...";
+        _message.Text = $"Loading drills for {_plan.Activity}...";
         try
         {
-            var options = await _sessions.GetTeacherActivityOptionsAsync(_plan.SchoolLevel);
+            // The RPC finds the activity by the plan's school level and activity name.
+            var options = await _sessions.GetLessonDrillOptionsAsync(_plan.Id);
             _choices.Children.Clear();
             _items.Clear();
 
-            foreach (var activity in options)
+            string? currentSubcategory = null;
+            foreach (var drill in options)
             {
-                // The activity already selected on the lesson plan is checked by default.
-                var checkBox = new CheckBox
+                string subcategory = string.IsNullOrWhiteSpace(drill.SubcategoryName)
+                    ? "General drills"
+                    : drill.SubcategoryName.Trim();
+
+                // Present subcategories as section labels, not as extra activities.
+                if (!string.Equals(subcategory, currentSubcategory, StringComparison.Ordinal))
                 {
-                    IsChecked = string.Equals(activity.Name, _plan.Activity, StringComparison.OrdinalIgnoreCase),
-                    Color = Color.FromArgb("#216A50")
-                };
+                    currentSubcategory = subcategory;
+                    _choices.Children.Add(new Label
+                    {
+                        Text = subcategory,
+                        FontSize = 18,
+                        FontAttributes = FontAttributes.Bold,
+                        TextColor = Color.FromArgb("#216A50"),
+                        Margin = new Thickness(0, 10, 0, 0)
+                    });
+                }
+
+                var checkBox = new CheckBox { Color = Color.FromArgb("#216A50") };
                 checkBox.CheckedChanged += (_, _) => UpdateStartButton();
                 var text = new VerticalStackLayout
                 {
@@ -88,12 +103,9 @@ public sealed class LessonActivityChecklistPage : ContentPage
                     Spacing = 2,
                     Children =
                     {
-                        new Label { Text = activity.Name, FontSize = 17, FontAttributes = FontAttributes.Bold,
-                            TextColor = Color.FromArgb("#18352B") },
-                        // Legacy entries are selectable without incorrectly assigning their ownership.
-                        new Label { Text = "Shared / legacy (creator not recorded)", FontSize = 12,
-                            TextColor = Color.FromArgb("#8A5C27"), IsVisible = activity.IsLegacy },
-                        new Label { Text = activity.Description ?? "", FontSize = 13,
+                        new Label { Text = drill.Name, FontSize = 17,
+                            FontAttributes = FontAttributes.Bold, TextColor = Color.FromArgb("#18352B") },
+                        new Label { Text = drill.Description ?? "", FontSize = 13,
                             TextColor = Color.FromArgb("#46574E") }
                     }
                 };
@@ -102,19 +114,17 @@ public sealed class LessonActivityChecklistPage : ContentPage
                     Spacing = 10,
                     Children = { checkBox, text }
                 });
-                _items.Add((activity, checkBox));
+                _items.Add((drill, checkBox));
             }
 
             _message.Text = options.Count == 0
-                ? "No activities found for this school level. Check your activity categories or create a new Activity while signed in."
-                : options.Any(activity => activity.IsLegacy)
-                    ? "Select at least one activity. Shared/legacy entries have no verified creator; selecting them includes them in this lesson without changing ownership."
-                    : "Select at least one activity. Your choices will be visible to students in the same order.";
+                ? $"No drills are linked to {_plan.Activity} at {_plan.SchoolLevel}. Create drills under that activity in the Teacher Drills screen first."
+                : $"Select at least one of the {options.Count} available {_plan.Activity} drills. Only selected drills will appear in the joined lesson.";
             UpdateStartButton();
         }
         catch (Exception ex)
         {
-            _message.Text = $"Unable to load activities: {ex.Message}";
+            _message.Text = $"Unable to load drills: {ex.Message}";
         }
         finally
         {
@@ -131,17 +141,17 @@ public sealed class LessonActivityChecklistPage : ContentPage
     private async void OnStartClicked(object? sender, EventArgs e)
     {
         if (_busy) return;
-        var selected = _items.Where(x => x.Checkbox.IsChecked).Select(x => x.Activity.Id).ToArray();
+        var selected = _items.Where(x => x.Checkbox.IsChecked).Select(x => x.Drill.Id).ToArray();
         if (selected.Length == 0) return;
 
         _busy = true;
         _startButton.IsEnabled = false;
-        _message.Text = "Saving your lesson checklist...";
+        _message.Text = "Saving the selected lesson drills...";
         try
         {
             // Reuse a session left unconfigured by an earlier interrupted start.
             var sessionId = _existingSessionId ?? (await _sessions.StartLessonAsync(_plan.Id)).Id;
-            await _sessions.ConfigureSessionActivitiesAsync(sessionId, selected);
+            await _sessions.ConfigureSessionDrillsAsync(sessionId, selected);
             await Navigation.PopModalAsync();
             await Shell.Current.GoToAsync($"{nameof(LessonRosterPage)}?sessionId={sessionId:D}");
         }
