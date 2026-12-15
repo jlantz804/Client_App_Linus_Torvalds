@@ -23,7 +23,7 @@ public partial class ActivitiesPage : ContentPage
 
     public ObservableCollection<ActivityItem> VisibleActivities { get; } = [];
     public ObservableCollection<ActivityItemSubcategory> Subcategories
-    => MauiProgram.BusinessLogic.Subcategories;
+    => _activities.NewSubcategories;
 
     public string SchoolLevel
     {
@@ -254,7 +254,7 @@ public partial class ActivitiesPage : ContentPage
             return;
         }
 
-        MauiProgram.BusinessLogic.Subcategories.Clear();
+        _activities.NewSubcategories.Clear();
         EnsureOneSubcat();
         ActivityNameEntry.Text = string.Empty;
         EditorCategoryLabel.Text = $"{SchoolLabel.Text} · {_selectedCategory.Name}";
@@ -303,7 +303,7 @@ public partial class ActivitiesPage : ContentPage
         }
         // Convert Subcategories to List<string>
         // Clean subcategories: trim, drop blanks/symbol-only entries, remove duplicates
-        var subcategories = MauiProgram.BusinessLogic.Subcategories
+        var subcategories = _activities.NewSubcategories
             .Select(s => s.Name?.Trim())
             .OfType<string>()
             .Where(n => !string.IsNullOrWhiteSpace(n) && n.Any(char.IsLetterOrDigit))
@@ -415,23 +415,23 @@ public partial class ActivitiesPage : ContentPage
     // NEW: to add as many or none subcatergories
     private void OnAddSubcat(object? sender, EventArgs e)
     {
-        MauiProgram.BusinessLogic.Subcategories.Add(new ActivityItemSubcategory());
+        _activities.NewSubcategories.Add(new ActivityItemSubcategory());
     }
 
     private void OnRemoveSubcat(object? sender, EventArgs e)
     {
         if (sender is Button { BindingContext: ActivityItemSubcategory subcategory })
         {
-            MauiProgram.BusinessLogic.Subcategories.Remove(subcategory);
+            _activities.NewSubcategories.Remove(subcategory);
         }
         //EnsureOneSubcat();
     }
 
     private void EnsureOneSubcat()
     {
-        if (!MauiProgram.BusinessLogic.Subcategories.Any())
+        if (!_activities.NewSubcategories.Any())
         {
-            MauiProgram.BusinessLogic.Subcategories.Add(new ActivityItemSubcategory());
+            _activities.NewSubcategories.Add(new ActivityItemSubcategory());
         }
     }
 }

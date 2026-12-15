@@ -24,6 +24,7 @@ public sealed class EquipmentModification : BaseModel
     [Column("image")]
     public string Image { get; set; } = "";
 
+
     [Column("description")]
     public string Description { get; set; } = "";
 
@@ -41,4 +42,7 @@ public sealed class EquipmentModification : BaseModel
     {
         get; set;
     }
+
+    [Column("school_levels")]
+    public List<string> SchoolLevels { get; set; } = new();
 }

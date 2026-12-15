@@ -1,8 +1,10 @@
 
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 
 namespace Client_App.Models;
 
+//[Table("activity_categories")]
 public sealed class ActivityCategory
 {
     [JsonPropertyName("id")]

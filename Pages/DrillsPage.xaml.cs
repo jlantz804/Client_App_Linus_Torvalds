@@ -20,6 +20,7 @@ public partial class DrillsPage : ContentPage
     {
         _supabase = supabase;
         InitializeComponent();
+        SchoolPicker.ItemsSource = _schoolOptions;
         BindingContext = MauiProgram.BusinessLogic;
         EnsureOneStep();
         UpdateCount();
@@ -153,10 +154,11 @@ public partial class DrillsPage : ContentPage
         _editing = null;
         EditorHeading.Text = "New drill";
         ClearForm();
+        SchoolPicker.SelectedItem = _schoolOptions.FirstOrDefault(s => s.Code == _schoolCode);
         EditorOverlay.IsVisible = true;
     }
 
-    private void OnEditClicked(object? sender, EventArgs e)
+    private async void OnEditClicked(object? sender, EventArgs e)
     {
         if ((sender as Button)?.CommandParameter is not Drill drill)
         {
@@ -165,9 +167,6 @@ public partial class DrillsPage : ContentPage
 
         _editing = drill;
         EditorHeading.Text = "Edit drill";
-        // Sets Editor Display with Drill's details
-        ActivityPicker.SelectedItem = MauiProgram.BusinessLogic.Activities
-            .FirstOrDefault(a => a.Id == drill.ActivityId);
         NameEntry.Text = drill.Name;
         DescriptionEditor.Text = drill.Description;
         ImageEntry.Text = drill.ImageUrl;
@@ -183,11 +182,123 @@ public partial class DrillsPage : ContentPage
 
         ValidationLabel.IsVisible = false;
         EditorOverlay.IsVisible = true;
+
+        // Preselect school -> activity -> subcategory in order. Events are suppressed
+        // so the handlers don't race with the awaits below.
+        _suppressPickerEvents = true;
+        try
+        {
+            SchoolPicker.SelectedItem = _schoolOptions.FirstOrDefault(s => s.Code == _schoolCode);
+            var activities = await LoadActivitiesForSchoolAsync(_schoolCode);
+
+            var activity = activities.FirstOrDefault(a => a.Id == drill.ActivityId);
+            ActivityPicker.SelectedItem = activity;
+
+            var subcats = LoadSubcategoriesFor(activity);
+            SubcategoryPicker.SelectedItem = subcats.FirstOrDefault(s => s.Id == drill.SubcategoryId);
+        }
+        catch (Exception ex)
+        {
+            ShowValidation(ex.Message);
+        }
+        finally
+        {
+            _suppressPickerEvents = false;
+        }
     }
 
     private void OnCancelEditorClicked(object? sender, EventArgs e)
     {
         EditorOverlay.IsVisible = false;
+    }
+
+    // ---------- Cascading pickers ----------
+
+    // fields, next to _editing etc.
+    private record SchoolOption(string Code, string Name);
+
+    private static readonly List<SchoolOption> _schoolOptions =
+    [
+        new("elementary", "Elementary School (PreK - 5)"),
+        new("middle", "Middle School (6 - 8)"),
+        new("high", "High School (9 - 12)")
+    ];
+
+    private bool _suppressPickerEvents;   // true while we set pickers from code
+
+    private async void OnSchoolChanged(object? sender, EventArgs e)
+    {
+        if (_suppressPickerEvents)
+        {
+            return;
+        }
+
+        // Clearing ActivityPicker also resets SubcategoryPicker via OnActivityChanged
+        ActivityPicker.ItemsSource = null;
+        ActivityPicker.IsEnabled = false;
+
+        if (SchoolPicker.SelectedItem is not SchoolOption school)
+        {
+            return;
+        }
+
+        try
+        {
+            await LoadActivitiesForSchoolAsync(school.Code);
+        }
+        catch (Exception ex)
+        {
+            ShowValidation(ex.Message);
+        }
+    }
+
+    private async Task<List<ActivityItem>> LoadActivitiesForSchoolAsync(string schoolCode)
+    {
+        var activities = await MauiProgram.BusinessLogic.GetActivitiesBySchoolAsync(schoolCode);
+
+        // Ignore stale results if the user picked another school while this was loading
+        if (SchoolPicker.SelectedItem is not SchoolOption current || current.Code != schoolCode)
+        {
+            return [];
+        }
+
+        ActivityPicker.ItemsSource = activities;
+        ActivityPicker.IsEnabled = activities.Count > 0;
+        return activities;
+    }
+
+    private void OnActivityChanged(object? sender, EventArgs e)
+    {
+        if (_suppressPickerEvents)
+        {
+            return;
+        }
+
+        LoadSubcategoriesFor(ActivityPicker.SelectedItem as ActivityItem);
+    }
+
+    private List<ActivityItemSubcategory> LoadSubcategoriesFor(ActivityItem? activity)
+    {
+        SubcategoryPicker.ItemsSource = null;
+        SubcategoryPicker.IsEnabled = false;
+
+        if (activity is null)
+        {
+            return [];
+        }
+
+        var subcats = MauiProgram.BusinessLogic.GetSubcategoriesForActivity(activity.Id);
+        if (subcats.Count > 0)   // none -> picker stays disabled, SelectedItem is null
+        {
+            SubcategoryPicker.ItemsSource = subcats;
+            SubcategoryPicker.IsEnabled = true;
+        }
+        return subcats;
+    }
+
+    private void OnClearSubcategory(object? sender, EventArgs e)
+    {
+        SubcategoryPicker.SelectedIndex = -1;
     }
 
     // ---------- Open / Close Media Info -------
@@ -204,12 +315,15 @@ public partial class DrillsPage : ContentPage
             ShowValidation("Please choose an activity.");
             return;
         }
+        
+        var subcategory = SubcategoryPicker.SelectedItem as ActivityItemSubcategory;
 
         var steps = MauiProgram.BusinessLogic.Steps
                 .Select(s => s.Text)
                 .Where(t => !string.IsNullOrWhiteSpace(t))
                 .ToList();
         var currentUser = _supabase.CurrentUserId;
+        var isAdmin = await _supabase.IsCurrentUserAdminAsync();
         if (string.IsNullOrWhiteSpace(currentUser))
         {
             await DisplayAlertAsync("Sign in required", "Sign in before saving drills.", "OK");
@@ -218,13 +332,13 @@ public partial class DrillsPage : ContentPage
 
         DrillError result = _editing is null
             ? await MauiProgram.BusinessLogic.AddDrill(
-                activity, NameEntry.Text, DescriptionEditor.Text,
+                activity, subcategory, NameEntry.Text, DescriptionEditor.Text,
                 ImageEntry.Text, VideoEntry.Text, steps,
                 LockedSwitch.IsToggled, currentUser)
             : await MauiProgram.BusinessLogic.EditDrill(
-                _editing, activity, NameEntry.Text, DescriptionEditor.Text,
+                _editing, activity, subcategory, NameEntry.Text, DescriptionEditor.Text,
                 ImageEntry.Text, VideoEntry.Text, steps,
-                LockedSwitch.IsToggled, currentUser);
+                LockedSwitch.IsToggled, currentUser, isAdmin);
 
         if (result != DrillError.NoError)
         {
@@ -264,8 +378,9 @@ public partial class DrillsPage : ContentPage
             await DisplayAlertAsync("Sign in required", "Sign in before deleting drills.", "OK");
             return;
         }
+        var isAdmin = await _supabase.IsCurrentUserAdminAsync();
 
-        DrillError result = await MauiProgram.BusinessLogic.DeleteDrill(drill, currentUser);
+        DrillError result = await MauiProgram.BusinessLogic.DeleteDrill(drill, currentUser, isAdmin);
         if (result != DrillError.NoError)
         {
             await DisplayAlertAsync("Oops something went wrong", result.ToString(), "OK");
@@ -302,7 +417,9 @@ public partial class DrillsPage : ContentPage
 
     private void ClearForm()
     {
+        SchoolPicker.SelectedIndex = -1;
         ActivityPicker.SelectedIndex = -1;
+        SubcategoryPicker.SelectedIndex = -1;
         NameEntry.Text = string.Empty;
         DescriptionEditor.Text = string.Empty;
         ImageEntry.Text = string.Empty;

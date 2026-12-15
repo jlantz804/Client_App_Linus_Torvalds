@@ -84,16 +84,17 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
         try
         {
+            string schoolLevel = GetSchoolLevelInfo().Name;
             if (_section == "equipment")
             {
-                var activities = await activityService.GetEquipmentModificationActivitiesAsync();
+                var activities = await activityService.GetEquipmentModificationActivitiesAsync(schoolLevel);
                 _equipmentItems = activities.Select(activity => new CatalogItem(
                     activity.Name, activity.ModificationNames, string.Empty, "#FFFFFF",
                     GetEquipmentImage(activity.ImageUrl), ActivityId: activity.Id)).ToArray();
             }
             else if (_equipmentActivityId is int activityId)
             {
-                var modifications = await activityService.GetEquipmentModificationsAsync(activityId);
+                var modifications = await activityService.GetEquipmentModificationsAsync(activityId, schoolLevel);
                 _equipmentItems = modifications.Select(modification => new CatalogItem(
                     modification.Name, modification.Description ?? string.Empty, string.Empty, "#FFFFFF",
                     GetEquipmentImage(modification.ImageUrl), Modification: modification)).ToArray();
@@ -241,6 +242,11 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
         if (_section == "equipment")
         {
+            root.SafeAreaEdges = new SafeAreaEdges(
+            SafeAreaRegions.Container,
+            SafeAreaRegions.Container,
+            SafeAreaRegions.Container,
+            SafeAreaRegions.None);
             root.RowDefinitions.Add(new RowDefinition(72));
             root.Add(StudentHomePage.CreateBottomNavigation($"//StudentSection/{StudentRoutes.Selection}", showSections: false), 0, 2);
         }
@@ -495,6 +501,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             body.Children.Add(new Image
             {
                 Source = GetEquipmentImage(modification.ImageUrl),
+                IsAnimationPlaying = true,
                 HeightRequest = 240,
                 Aspect = Aspect.AspectFit,
                 BackgroundColor = Colors.White

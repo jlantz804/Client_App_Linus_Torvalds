@@ -63,7 +63,7 @@ public sealed class ActivityService(IActivityRepository repository) : IActivityS
         return record is null ? null : ToDomain(record);
     }
 
-    public async Task<IReadOnlyList<EquipmentModificationActivity>> GetEquipmentModificationActivitiesAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<EquipmentModificationActivity>> GetEquipmentModificationActivitiesAsync(string schoolLevel, CancellationToken cancellationToken = default)
     {
         var modifications = await repository.GetEquipmentModificationsAsync(cancellationToken: cancellationToken);
         if (modifications.Count == 0)
@@ -71,6 +71,7 @@ public sealed class ActivityService(IActivityRepository repository) : IActivityS
 
         var activityNames = await repository.GetEquipmentActivityNamesAsync(cancellationToken);
         return modifications
+            .Where(modification => modification.SchoolLevels.Contains(schoolLevel))
             .OrderBy(modification => modification.Name)
             .GroupBy(modification => modification.ActivityId)
             .Join(activityNames, group => group.Key, activity => activity.ActivityId,
@@ -83,10 +84,11 @@ public sealed class ActivityService(IActivityRepository repository) : IActivityS
             .ToArray();
     }
 
-    public async Task<IReadOnlyList<EquipmentModification>> GetEquipmentModificationsAsync(int activityId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<EquipmentModification>> GetEquipmentModificationsAsync(int activityId, string schoolLevel, CancellationToken cancellationToken = default)
     {
         var records = await repository.GetEquipmentModificationsAsync(activityId, cancellationToken);
-        return records.Select(ToDomain).OrderBy(modification => modification.Name).ToArray();
+        return records.Where(modification => modification.SchoolLevels.Contains(schoolLevel))
+            .Select(ToDomain).OrderBy(modification => modification.Name).ToArray();
     }
 
     private static Activity ToDomain(ActivityRecord record) =>

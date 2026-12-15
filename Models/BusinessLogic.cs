@@ -109,52 +109,106 @@ public class BusinessLogic
         return ActivityError.NoError;
     }
 
+    // All activities for a school level, across its categories
+    public async Task<List<ActivityItem>> GetActivitiesBySchoolAsync(string schoolCode)
+    {
+        var activities = new List<ActivityItem>();
+        foreach (ActivityCategory category in await GetActivityCategoriesAsync(schoolCode))
+        {
+            activities.AddRange(await GetActivitiesByCategoryAsync(category.Id));
+        }
+        return activities.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Subcategories come from the cache that SelectAllDrills already loads, so no new query
+    public List<ActivityItemSubcategory> GetSubcategoriesForActivity(long activityId)
+    {
+        return Subcategories
+            .Where(s => s.ActivityId == activityId)   // use your model's real FK property name
+            .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    // Separate list for the "New activity" form rows
+    public ObservableCollection<ActivityItemSubcategory> NewSubcategories { get; } = new();
+
     /* Calls InsertDrill in Database but also validates the values input when creating
     a drill and checks the link entered for an image or video */
-    public async Task<DrillError> AddDrill(ActivityItem activity, String name, String description, String image, String video, List<string> steps, Boolean locked, String user)
+    public async Task<DrillError> AddDrill(
+        ActivityItem activity,
+        ActivityItemSubcategory? subcategory,
+        string name,
+        string description,
+        string image,
+        string video,
+        List<string> steps,
+        bool locked,
+        string user)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
         DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
         if (fieldsValid == DrillError.NoError)
         {
-            return await Database.InsertDrill(new Drill(activity.Id, activity.Name, name, description, image, video, steps, locked, user));
+            return await Database.InsertDrill(new Drill(
+                activity.Id, activity.Name, subcategory?.Id, subcategory?.Name,
+                name, description, image, video, steps, locked, user));
         }
-        else
-        {
-            return fieldsValid;
-        }
+
+        return fieldsValid;
     }
+
+    private static bool IsCreator(Drill drill, string currentUser) =>
+        string.Equals(drill.CreatedBy, currentUser, StringComparison.OrdinalIgnoreCase);
+
+    private static bool CanModifyDrill(Drill drill, string currentUser, bool isAdmin) =>
+        isAdmin || !drill.Locked || IsCreator(drill, currentUser);
 
     /* Calls UpdateDrill in Database but also validates the values input/changed when
     editing a drill and checks the link entered for an image and video and validates
     that the user can edit a drill based on their access */
-    public async Task<DrillError> EditDrill(Drill drillToEdit, ActivityItem activity, String name, String description, String image, String video, List<string> steps, Boolean locked, String currentUser)
+    public async Task<DrillError> EditDrill(
+        Drill drillToEdit,
+        ActivityItem activity,
+        ActivityItemSubcategory? subcategory,
+        string name,
+        string description,
+        string image,
+        string video,
+        List<string> steps,
+        bool locked,
+        string currentUser,
+        bool isAdmin)
     {
         image = NormalizeDriveUrl(image, isVideo: false);
         video = NormalizeDriveUrl(video, isVideo: true);
-        if (drillToEdit.Locked && currentUser != drillToEdit.CreatedBy || drillToEdit.Locked != locked && currentUser != drillToEdit.CreatedBy)
+
+        if (!CanModifyDrill(drillToEdit, currentUser, isAdmin))
         {
             return DrillError.PermissionDenied;
         }
-        DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
-        if (fieldsValid == DrillError.NoError)
+
+        if (drillToEdit.Locked != locked && !isAdmin && !IsCreator(drillToEdit, currentUser))
         {
-            return await Database.UpdateDrill(drillToEdit, activity.Id, activity.Name,
-                name, description, image, video, steps, locked);
+            return DrillError.PermissionDenied;
         }
-        else
+
+        DrillError fieldsValid = DrillFieldsValid(name, description, image, video, steps);
+        if (fieldsValid != DrillError.NoError)
         {
             return fieldsValid;
         }
+
+        return await Database.UpdateDrill(
+            drillToEdit, activity.Id, activity.Name, subcategory?.Id, subcategory?.Name,
+            name, description, image, video, steps, locked);
     }
 
     /* Calls DeleteDrill in Database and validates that the user can delete a drill
     based on their access or if they created the locked drill */
-    public async Task<DrillError> DeleteDrill(Drill drillToDelete, String currentUser)
+    public async Task<DrillError> DeleteDrill(Drill drillToDelete, string currentUser, bool isAdmin)
     {
-        // Change once login is working
-        if (drillToDelete.Locked && currentUser != drillToDelete.CreatedBy)
+        if (!CanModifyDrill(drillToDelete, currentUser, isAdmin))
         {
             return DrillError.PermissionDenied;
         }
@@ -236,43 +290,63 @@ public class BusinessLogic
     }
 
     // Alex Equipment modification methods
+    /*
+    This method gets passed in the values for an equipment modification and returns a Task<EquipmentModificationError> object.
+    It gets this new object by creating an equipment modification and assigning its properties the new values that were passed in.
+    It gets the task object from calling the InsertEquipmentModification in the Database class.
+    */
     public async Task<EquipmentModificationError> AddEquipmentModification(ActivityItem activity,
-    string name, string description, string image, string steps, bool locked)
+    string name, string description, string image, string steps, bool locked, List<string> schoolLevels)
     {
-        EquipmentModification modification = new EquipmentModification();
+        EquipmentModification modification = new EquipmentModification(); // create a new equipment modification object called modification
 
-        modification.ActivityId = activity.Id;
-        modification.Name = name;
-        modification.Description = description;
-        modification.Image = image;
-        modification.Steps = steps;
-        modification.Locked = locked;
+        modification.ActivityId = activity.Id; // asign passed in activity id to modificaiton's activityId value
+        modification.Name = name; // assign passed in name value to modification's Name value
+        modification.Description = description; // assign passed in description to modification's Description value
+        modification.Image = image; // assign passed in image value to modificaiton's Image value
+        modification.Steps = steps; // assign passed in steps value to modification's Steps value
+        modification.Locked = locked; // assign passed in locked value to modification's Locked value
+        modification.SchoolLevels = schoolLevels; // assign the pased in list of school levels to modifications SchoolLevels value
 
-        return await Database.InsertEquipmentModification(modification);
+        return await Database.InsertEquipmentModification(modification); // return the Tasks<EquipmentModifcationError> from calling the
+                                                                         // InsertEquipmentModification method from the database class
     }
 
+    /*
+    This method returns a Task<ObservableCollection><EquipmentModification>> object. This value is the result of calling
+    the GetEquipmentModificationAsync from the Databsae class.
+    */
     public Task<ObservableCollection<EquipmentModification>> GetEquipmentModificationsAsync()
     {
-        return Database.GetEquipmentModificationsAsync();
+        return Database.GetEquipmentModificationsAsync(); // call the GetEquipmentModificationAsync method from the Database class
     }
 
+    /*
+    This method gets passed in an EquipmentModification object, and returns a Task<EquipmentModificationError>. This is the result
+    of calling the DeleteEquipmentModificationAsync from the Database class, passing in the EquipmentModification object
+    */
     public Task<EquipmentModificationError> DeleteEquipmentModificationsAsync(EquipmentModification modification)
     {
-        return Database.DeleteEquipmentModificationsAsync(modification);
+        return Database.DeleteEquipmentModificationsAsync(modification); // Calls the DeleteEquipmentModificationsAsync method from the database clas
+                                                                         // passing in the modification
     }
-
+    /* This method updates the values of a current EquipmentModification object. It is passed in all the needed values for an EquipmentModificiation object,
+    and creates an EquipmentModification object called modification, and assigns the passed in values to the modification properties. It then calls the
+    UpdateEquipmentModificationAsync method from the Database class passing the new EquipmentModification object.
+    */
     public Task<EquipmentModificationError> UpdateEquipmentModificationAsync(long id, ActivityItem activity,
-    string name, string description, string image, string steps, bool locked)
+    string name, string description, string image, string steps, bool locked, List<string> schoolLevels)
     {
-        EquipmentModification modification = new EquipmentModification();
+        EquipmentModification modification = new EquipmentModification(); // creates a new EquipmentModification called modification
 
-        modification.Id = id;
+        modification.Id = id; //
         modification.ActivityId = activity.Id;
         modification.Name = name;
         modification.Description = description;
         modification.Image = image;
         modification.Steps = steps;
         modification.Locked = locked;
+        modification.SchoolLevels = schoolLevels;
 
         return Database.UpdateEquipmentModificationAsync(modification);
     }

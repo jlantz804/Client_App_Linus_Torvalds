@@ -83,14 +83,14 @@
                             StrokeThickness="1"
                             Padding="18"
                             StrokeShape="RoundRectangle 18">
-                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="12">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <VerticalStackLayout Spacing="5">
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                         <!--Drill Name-->
                                         <Label Grid.Column="0"
                                             Text="{Binding Name}"
-                                            FontSize="19"
+                                            FontSize="20"
                                             FontAttributes="Bold"
                                             TextColor="#18352B" />
                                         <!--Locked-->
@@ -105,16 +105,21 @@
                                     </Grid>
                                     <!--Activity Name-->
                                     <Label Text="{Binding ActivityName}"
-                                           FontSize="13"
+                                           FontSize="16"
                                            FontAttributes="Bold"
                                            TextColor="#216A50" />
-                                    <!--NOT WORKING-->
+                                    <!--Subcategory Name-->
+                                    <Label Text="{Binding SubcategoryName}"
+                                           FontSize="14"
+                                           FontAttributes="Bold"
+                                           TextColor="#216A50" />
+                                    <!--School Level-->
                                     <Label Text="{Binding SchoolLevel}"
                                            FontSize="12"
                                            TextColor="#718078" />
                                     <!--Description-->
                                     <Label Text="{Binding Description}"
-                                           FontSize="12"
+                                           FontSize="14"
                                            FontAttributes="Bold"
                                            TextColor="#216A50" />
                                 </VerticalStackLayout>
@@ -122,11 +127,11 @@
                             <!--Image and Video checkmark or x-->
                             <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
                                 <Label Text="{Binding ImageMark, StringFormat='Image  ·  {0}'}"
-                                    FontSize="13"
+                                    FontSize="14"
                                     TextColor="#718078" />
                                 <Label Grid.Column="1"
                                     Text="{Binding VideoMark, StringFormat='Video  ·  {0}'}"
-                                    FontSize="13"
+                                    FontSize="14"
                                     TextColor="#718078"
                                     HorizontalTextAlignment="End" />
                             </Grid>
@@ -197,11 +202,28 @@
                         <Label Text="Drill name" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />
                         <Entry x:Name="NameEntry" Placeholder="e.g. Jump Shot" />
 
+                        <!--School Level Picker-->
+                        <Label Text="School Level" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />
+                        <Picker x:Name="SchoolPicker" Title="Choose a School Level"
+                                ItemDisplayBinding="{Binding Name}"
+                                SelectedIndexChanged="OnSchoolChanged"/>
+
                         <!--Activity Picker-->
                         <Label Text="Activity or skill" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />
                         <Picker x:Name="ActivityPicker" Title="Choose an activity or skill"
-                                ItemsSource="{Binding Activities}"
-                                ItemDisplayBinding="{Binding Name, x:DataType=model:ActivityItem}" />
+                                ItemDisplayBinding="{Binding Name}"
+                                IsEnabled="False"
+                                SelectedIndexChanged="OnActivityChanged"/>
+
+                        <!--Subcategory Picker-->
+                        <Label Text="Subcategory (optional)" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Picker x:Name="SubcategoryPicker" Title="Choose a subcategory"
+                                    ItemDisplayBinding="{Binding Name}"
+                                    IsEnabled="False" />
+                            <Button Grid.Column="1" Text="Clear" Clicked="OnClearSubcategory"
+                                    BackgroundColor="#F1F5F2" TextColor="#216A50" CornerRadius="10" Padding="12,6" />
+                        </Grid>
 
                         <!--Description Entry-->
                         <Label Text="Description" FontSize="12" FontAttributes="Bold" TextColor="#46574E" />

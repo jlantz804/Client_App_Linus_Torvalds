@@ -38,4 +38,7 @@ public sealed class EquipmentModificationRecord : BaseModel
     {
         get; set;
     }
+
+    [Column("school_levels")]
+    public List<string> SchoolLevels { get; set; } = new();
 }
