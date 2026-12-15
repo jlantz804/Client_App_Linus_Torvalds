@@ -74,17 +74,41 @@ public partial class EquipmentModificationsPage : ContentPage
         var image = ImageEntry.Text ?? "";
         var steps = ModificationStepsEntry.Text ?? "";
 
+        List<string> schoolLevels = new List<string>();
+
+        if (ElementaryCheck.IsChecked)
+        {
+            schoolLevels.Add("Elementary School");
+        }
+
+        if (MiddleCheck.IsChecked)
+        {
+            schoolLevels.Add("Middle School");
+        }
+
+        if (HighCheck.IsChecked)
+        {
+            schoolLevels.Add("High School");
+        }
+
+        if (schoolLevels.Count == 0)
+        {
+            await DisplayAlertAsync("Missing School Level",
+                "Please select at least one school level.", "OK");
+            return;
+        }
+
         EquipmentModificationError result;
         bool locked = _isAdmin && LockedSwitch.IsToggled;
 
         if (_editingModificationId.HasValue)
         {
             result = await MauiProgram.BusinessLogic.UpdateEquipmentModificationAsync(
-                _editingModificationId.Value, activity, name, description, image, steps, locked);
+                _editingModificationId.Value, activity, name, description, image, steps, locked, schoolLevels);
         }
         else
         {
-            result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps, locked);
+            result = await MauiProgram.BusinessLogic.AddEquipmentModification(activity, name, description, image, steps, locked, schoolLevels);
         }
 
         if(result != EquipmentModificationError.NoError)
@@ -162,6 +186,10 @@ public partial class EquipmentModificationsPage : ContentPage
         ModificationStepsEntry.Text = modification.Steps;
         LockedSwitch.IsToggled = modification.Locked;
 
+        ElementaryCheck.IsChecked = modification.SchoolLevels.Contains("Elementary School");
+        MiddleCheck.IsChecked = modification.SchoolLevels.Contains("Middle School");
+        HighCheck.IsChecked = modification.SchoolLevels.Contains("High School");
+
 
         OpenEditorToggle.IsChecked = true;
     }
@@ -207,6 +235,9 @@ public partial class EquipmentModificationsPage : ContentPage
         ImageEntry.Text = "";
         DescriptionEntry.Text = "";
         ModificationStepsEntry.Text = "";
+        ElementaryCheck.IsChecked = false;
+        MiddleCheck.IsChecked = false;
+        HighCheck.IsChecked = false;
     }
     
 }

@@ -256,7 +256,7 @@ public class BusinessLogic
     It gets the task object from calling the InsertEquipmentModification in the Database class. 
     */
     public async Task<EquipmentModificationError> AddEquipmentModification(ActivityItem activity,
-    string name, string description, string image, string steps, bool locked)
+    string name, string description, string image, string steps, bool locked, List<string> schoolLevels)
     {
         EquipmentModification modification = new EquipmentModification(); // create a new equipment modification object called modification
 
@@ -266,6 +266,7 @@ public class BusinessLogic
         modification.Image = image; // assign passed in image value to modificaiton's Image value
         modification.Steps = steps; // assign passed in steps value to modification's Steps value
         modification.Locked = locked; // assign passed in locked value to modification's Locked value
+        modification.SchoolLevels = schoolLevels; // assign the pased in list of school levels to modifications SchoolLevels value
 
         return await Database.InsertEquipmentModification(modification); // return the Tasks<EquipmentModifcationError> from calling the 
                                                                          // InsertEquipmentModification method from the database class
@@ -294,7 +295,7 @@ public class BusinessLogic
     UpdateEquipmentModificationAsync method from the Database class passing the new EquipmentModification object.
     */
     public Task<EquipmentModificationError> UpdateEquipmentModificationAsync(long id, ActivityItem activity,
-    string name, string description, string image, string steps, bool locked)
+    string name, string description, string image, string steps, bool locked, List<string> schoolLevels)
     {
         EquipmentModification modification = new EquipmentModification(); // creates a new EquipmentModification called modification
 
@@ -305,6 +306,7 @@ public class BusinessLogic
         modification.Image = image;
         modification.Steps = steps;
         modification.Locked = locked;
+        modification.SchoolLevels = schoolLevels;
 
         return Database.UpdateEquipmentModificationAsync(modification);
     }
