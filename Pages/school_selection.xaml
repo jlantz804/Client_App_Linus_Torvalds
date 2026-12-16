@@ -13,12 +13,32 @@
                 Spacing="0">
 
             <!-- Title -->
-            <Label
-                Text="Adapted PE"
-                FontSize="32"
-                FontAttributes="Bold"
-                TextColor="#111111"
-                HorizontalTextAlignment="Center"/>
+            <Grid ColumnDefinitions="44,*,44">
+
+                <Label Grid.Column="1"
+                    Text="Adapted PE"
+                    FontSize="32"
+                    FontAttributes="Bold"
+                    TextColor="#111111"
+                    HorizontalTextAlignment="Center"
+                    VerticalTextAlignment="Center"
+                    SemanticProperties.HeadingLevel="Level1" />
+
+                <Button Grid.Column="2"
+                        Text="i"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        TextColor="#1464D2"
+                        BackgroundColor="#EDF3FF"
+                        WidthRequest="44"
+                        HeightRequest="44"
+                        VerticalOptions="Center"
+                        CornerRadius="22"
+                        Padding="0"
+                        SemanticProperties.Description="Privacy Policy"
+                        Clicked="OnPrivacyClicked" />
+
+            </Grid>
 
             <!-- Subtitle -->
             <Label

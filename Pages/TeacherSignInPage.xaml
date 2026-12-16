@@ -4,7 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="AdaptedPE.TeacherSignInPage"
     BackgroundColor="White">
-
+    <ContentPage.ToolbarItems>
+    <ToolbarItem Text="Privacy Policy"
+                 Clicked="OnPrivacyClicked" />
+    </ContentPage.ToolbarItems>
     <Grid>
         <VerticalStackLayout
             Padding="22,25,22,25"

@@ -9,6 +9,11 @@ public partial class SchoolSelectionPage : ContentPage
         InitializeComponent();
     }
 
+    private async void OnPrivacyClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(Client_App.PrivacyPolicyPage));
+    }
+
     private async void OpenTeacherSignInClicked(object? sender, EventArgs e)
     {
         StudentModeSession.IsTeacherPreview = false;
