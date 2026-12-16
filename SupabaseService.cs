@@ -55,6 +55,35 @@ public sealed class SupabaseService
         await Client.Auth.SignOut();
     }
 
+    public async Task DeleteAccountDataAsync()
+    {
+        await InitializeAsync();
+        var userId = CurrentUserId
+            ?? throw new InvalidOperationException("Sign in before deleting account data.");
+        var accessToken = await GetActivitiesAccessTokenAsync();
+
+        await DeleteUserRowsAsync("lesson_plans", "created_by", userId, accessToken);
+        await DeleteUserRowsAsync("drills", "created_by", userId, accessToken);
+        await DeleteUserRowsAsync("users", "uid", userId, accessToken);
+
+        await Client.Auth.SignOut(Supabase.Gotrue.Constants.SignOutScope.Local);
+    }
+
+    private async Task DeleteUserRowsAsync(string table, string ownerColumn, string userId, string accessToken)
+    {
+        var url = $"{SupabaseSettings.ProjectUrl.TrimEnd('/')}/rest/v1/{table}?{ownerColumn}=eq.{Uri.EscapeDataString(userId)}";
+        using var request = new HttpRequestMessage(HttpMethod.Delete, url);
+        request.Headers.TryAddWithoutValidation("apikey", SupabaseSettings.PublishableKey);
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+        request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
+
+        using var response = await _equipmentHttp.SendAsync(request);
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException("Account data deletion failed.");
+        }
+    }
+
     public async Task<bool> CreateAccountAsync(string email, string name, string password)
     {
         await InitializeAsync();
