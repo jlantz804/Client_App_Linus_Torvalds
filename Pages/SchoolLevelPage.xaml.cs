@@ -19,6 +19,11 @@ public partial class SchoolLevelPage : ContentPage
         _supabase = supabase;
     }
 
+    private async void OnPrivacyClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(PrivacyPolicyPage));
+    }
+
     private async void OnSignOutClicked(object? sender, EventArgs e)
     {
         var signOutButton = sender as Button;
