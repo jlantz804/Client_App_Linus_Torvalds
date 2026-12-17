@@ -12,6 +12,11 @@ public partial class TeacherSignInPage : ContentPage
         _supabase = supabase;
     }
 
+    private async void OnPrivacyClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(PrivacyPolicyPage));
+    }
+
     private async void OnSignInClicked(object? sender, EventArgs e)
     {
         SignInMessageLabel.IsVisible = false;

@@ -54,12 +54,30 @@
         <ScrollView>
             <VerticalStackLayout Padding="22,35,22,20" Spacing="14">
                 <VerticalStackLayout Spacing="2" Margin="0,0,0,4">
-                    <Label Text="Adapted PE"
-                           FontSize="32"
-                           FontAttributes="Bold"
-                           TextColor="#111111"
-                           HorizontalTextAlignment="Center"
-                           SemanticProperties.HeadingLevel="Level1" />
+                   <Grid ColumnDefinitions="44,*,44">
+                    <Label Grid.Column="1"
+                        Text="Adapted PE"
+                        FontSize="32"
+                        FontAttributes="Bold"
+                        TextColor="#111111"
+                        HorizontalTextAlignment="Center"
+                        VerticalTextAlignment="Center"
+                        SemanticProperties.HeadingLevel="Level1" />
+
+                    <Button Grid.Column="2"
+                            Text="i"
+                            FontSize="20"
+                            FontAttributes="Bold"
+                            TextColor="#1464D2"
+                            BackgroundColor="#EDF3FF"
+                            WidthRequest="44"
+                            HeightRequest="44"
+                            VerticalOptions="Center"
+                            CornerRadius="22"
+                            Padding="0"
+                            SemanticProperties.Description="Privacy Policy"
+                            Clicked="OnPrivacyClicked" />
+                    </Grid>
                     <Label Text="Choose your school level"
                            FontSize="17"
                            TextColor="#667085"
