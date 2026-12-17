@@ -19,11 +19,49 @@ public partial class SchoolLevelPage : ContentPage
         _supabase = supabase;
     }
 
+    private void OnDeleteAccountClicked(object? sender, EventArgs e)
+    {
+        DeleteAccountConfirmationEntry.Text = string.Empty;
+        DeleteAccountMessageLabel.IsVisible = false;
+        DeleteAccountOverlay.IsVisible = true;
+    }
+
+    private void OnCancelDeleteAccountClicked(object? sender, EventArgs e)
+    {
+        DeleteAccountOverlay.IsVisible = false;
+    }
+
+    private async void OnConfirmDeleteAccountClicked(object? sender, EventArgs e)
+    {
+        DeleteAccountMessageLabel.IsVisible = false;
+        if (!string.Equals(DeleteAccountConfirmationEntry.Text, "DELETE", StringComparison.Ordinal))
+        {
+            DeleteAccountMessageLabel.Text = "Type DELETE exactly to confirm data deletion.";
+            DeleteAccountMessageLabel.IsVisible = true;
+            return;
+        }
+
+        DeleteAccountSubmitButton.IsEnabled = false;
+        try
+        {
+            await _supabase.DeleteAccountDataAsync();
+            DeleteAccountOverlay.IsVisible = false;
+            await Shell.Current.GoToAsync($"//{nameof(TeacherSignInPage)}");
+        }
+        catch (Exception)
+        {
+            DeleteAccountMessageLabel.Text = "We couldn't delete your app data. Please try again.";
+            DeleteAccountMessageLabel.IsVisible = true;
+        }
+        finally
+        {
+            DeleteAccountSubmitButton.IsEnabled = true;
+        }
+    }
     private async void OnPrivacyClicked(object? sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(nameof(PrivacyPolicyPage));
     }
-
     private async void OnSignOutClicked(object? sender, EventArgs e)
     {
         var signOutButton = sender as Button;

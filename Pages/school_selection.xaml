@@ -55,6 +55,15 @@
                 BackgroundColor="#F2F4F7"
                 TextColor="#344054"
                 CornerRadius="10"
+                Margin="0,0,0,8"/>
+
+            <Button
+                Text="Delete Account Data"
+                Clicked="OnDeleteAccountClicked"
+                HorizontalOptions="End"
+                BackgroundColor="Transparent"
+                TextColor="#B42318"
+                CornerRadius="10"
                 Margin="0,0,0,18"/>
 
             <!-- Elementary School -->
@@ -210,6 +219,62 @@
 
             </VerticalStackLayout>
         </ScrollView>
+
+        <Grid
+            x:Name="DeleteAccountOverlay"
+            IsVisible="False"
+            ZIndex="10"
+            BackgroundColor="#660F2118"
+            Padding="22">
+            <ScrollView VerticalOptions="Center">
+                <Border
+                    BackgroundColor="White"
+                    Stroke="#F2C5C2"
+                    StrokeThickness="1"
+                    Padding="24"
+                    MaximumWidthRequest="520"
+                    HorizontalOptions="Center"
+                    StrokeShape="RoundRectangle 22">
+                    <VerticalStackLayout Spacing="14">
+                        <Label
+                            Text="Delete your app data?"
+                            FontSize="24"
+                            FontAttributes="Bold"
+                            TextColor="#912018" />
+                        <Label
+                            Text="This permanently deletes your profile, lesson plans, and drills. Your sign-in account will remain active. This cannot be undone. Type DELETE below to confirm."
+                            FontSize="14"
+                            TextColor="#475467" />
+                        <Entry
+                            x:Name="DeleteAccountConfirmationEntry"
+                            Placeholder="Type DELETE"
+                            ClearButtonVisibility="WhileEditing" />
+                        <Label
+                            x:Name="DeleteAccountMessageLabel"
+                            IsVisible="False"
+                            FontSize="13"
+                            TextColor="#A64232" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Button
+                                Text="Cancel"
+                                Clicked="OnCancelDeleteAccountClicked"
+                                BackgroundColor="#F1F5F2"
+                                TextColor="#46574E"
+                                CornerRadius="12" />
+                            <Button
+                                Grid.Column="1"
+                                x:Name="DeleteAccountSubmitButton"
+                                Text="Delete Account"
+                                Clicked="OnConfirmDeleteAccountClicked"
+                                BackgroundColor="#B42318"
+                                TextColor="White"
+                                FontAttributes="Bold"
+                                CornerRadius="12" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+            </ScrollView>
+        </Grid>
 
     </Grid>
 

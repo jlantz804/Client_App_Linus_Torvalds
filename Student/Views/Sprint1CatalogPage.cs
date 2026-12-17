@@ -4,6 +4,7 @@ using APEStudentAI.BusinessLogic.Models;
 using IDatabase = Client_App.Models.IDatabase;
 using LessonPlan = Client_App.Models.LessonPlan;
 using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Layouts;
 
 namespace APEStudentAI.App.Views;
 
@@ -61,6 +62,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
     }
 
     private bool IsEquipmentList => _section is "equipment" or nameof(EquipmentModificationSelectionPage);
+    private bool IsLessonExperience => _section is "lessons" or "lessonDetails";
 
     protected override async void OnAppearing()
     {
@@ -160,7 +162,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
     private void BuildPage()
     {
-        BackgroundColor = Color.FromArgb("#F5F7FA");
+        BackgroundColor = IsLessonExperience ? Color.FromArgb("#F4F2E8") : Color.FromArgb("#F5F7FA");
         Title = GetPageTitle();
 
         var root = new Grid
@@ -175,8 +177,10 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
         var body = new VerticalStackLayout
         {
-            Padding = new Thickness(18, 12, 18, 22),
-            Spacing = 14
+            Padding = IsLessonExperience ? new Thickness(18, 18, 18, 28) : new Thickness(18, 12, 18, 22),
+            Spacing = IsLessonExperience ? 16 : 14,
+            MaximumWidthRequest = IsLessonExperience ? 820 : double.PositiveInfinity,
+            HorizontalOptions = IsLessonExperience ? LayoutOptions.Center : LayoutOptions.Fill
         };
 
         if (_section == "activities")
@@ -194,9 +198,9 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             body.Children.Add(new Label
             {
                 Text = GetSectionSubtitle(),
-                FontSize = 15,
-                TextColor = Color.FromArgb("#667085"),
-                HorizontalTextAlignment = TextAlignment.Center,
+                FontSize = _section == "lessons" ? 14 : 15,
+                TextColor = _section == "lessons" ? Color.FromArgb("#456358") : Color.FromArgb("#667085"),
+                HorizontalTextAlignment = _section == "lessons" ? TextAlignment.Start : TextAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 4)
             });
 
@@ -204,12 +208,29 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
             {
                 Placeholder = GetSearchPlaceholder(),
                 IsEnabled = !IsEquipmentList || _hasLoadedEquipment,
-                BackgroundColor = Colors.White,
-                TextColor = Color.FromArgb("#243B53"),
-                PlaceholderColor = Color.FromArgb("#7B8794"),
+                BackgroundColor = _section == "lessons" ? Colors.Transparent : Colors.White,
+                TextColor = _section == "lessons" ? Color.FromArgb("#18352B") : Color.FromArgb("#243B53"),
+                PlaceholderColor = _section == "lessons" ? Color.FromArgb("#52665B") : Color.FromArgb("#7B8794"),
+                CancelButtonColor = _section == "lessons" ? Color.FromArgb("#245B47") : Color.FromArgb("#7B8794"),
+                MinimumHeightRequest = _section == "lessons" ? 48 : -1,
                 Margin = new Thickness(0, 0, 0, 2)
             };
-            body.Children.Add(searchBar);
+            if (_section == "lessons")
+            {
+                body.Children.Add(new Border
+                {
+                    BackgroundColor = Color.FromArgb("#FFFEF7"),
+                    Stroke = Color.FromArgb("#D5E3D7"),
+                    StrokeThickness = 1,
+                    StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
+                    Padding = new Thickness(5, 0),
+                    Content = searchBar
+                });
+            }
+            else
+            {
+                body.Children.Add(searchBar);
+            }
 
             var cards = new List<(Border Card, CatalogItem Item)>();
             foreach (var catalogItem in GetItems())
@@ -281,23 +302,65 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
 
     private void AddLessonPlansListStatus(VerticalStackLayout body)
     {
-        body.Children.Add(new Label
+        var isLoading = _isLoadingLessonPlans;
+        var hasFailed = _lessonPlansLoadFailed;
+        var statusContent = new VerticalStackLayout
         {
-            Text = _lessonPlansLoadFailed ? "Couldn’t load lesson plans."
-                : _isLoadingLessonPlans ? "Loading lesson plans…"
+            Spacing = 12,
+            HorizontalOptions = LayoutOptions.Fill,
+            VerticalOptions = LayoutOptions.Center
+        };
+
+        if (isLoading)
+        {
+            statusContent.Children.Add(new ActivityIndicator
+            {
+                IsRunning = true,
+                Color = Color.FromArgb("#216A50"),
+                HorizontalOptions = LayoutOptions.Center
+            });
+        }
+
+        statusContent.Children.Add(new Label
+        {
+            Text = hasFailed ? "Couldn’t load lesson plans."
+                : isLoading ? "Loading lesson plans…"
                 : _lockedLessonPlansOnly
                     ? "No completed lesson plans are available for this school level."
                     : "No lesson plans are available.",
-            TextColor = Color.FromArgb("#667085"),
-            HorizontalTextAlignment = TextAlignment.Center
+            FontSize = 15,
+            FontAttributes = hasFailed ? FontAttributes.Bold : FontAttributes.None,
+            TextColor = hasFailed ? Color.FromArgb("#8F3F31") : Color.FromArgb("#244F3C"),
+            HorizontalTextAlignment = TextAlignment.Center,
+            LineBreakMode = LineBreakMode.WordWrap
         });
 
-        if (_lessonPlansLoadFailed)
+        if (hasFailed)
         {
-            var retryButton = new Button { Text = "Try again", HorizontalOptions = LayoutOptions.Center };
+            var retryButton = new Button
+            {
+                Text = "Try again",
+                HorizontalOptions = LayoutOptions.Center,
+                BackgroundColor = Color.FromArgb("#216A50"),
+                TextColor = Colors.White,
+                FontAttributes = FontAttributes.Bold,
+                CornerRadius = 12,
+                MinimumHeightRequest = 48,
+                Padding = new Thickness(20, 10)
+            };
             retryButton.Clicked += async (_, _) => await LoadLessonPlansAsync();
-            body.Children.Add(retryButton);
+            statusContent.Children.Add(retryButton);
         }
+
+        body.Children.Add(new Border
+        {
+            BackgroundColor = Color.FromArgb("#FFFEF7"),
+            Stroke = hasFailed ? Color.FromArgb("#E7C6B8") : Color.FromArgb("#D5E3D7"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Padding = new Thickness(18),
+            Content = statusContent
+        });
     }
 
     private View CreateHeader()
@@ -305,27 +368,42 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         var header = new Grid
         {
             ColumnDefinitions = new ColumnDefinitionCollection { new(54), new(GridLength.Star), new(54) },
-            Padding = new Thickness(10, 8),
-            BackgroundColor = Colors.White
+            Padding = IsLessonExperience ? new Thickness(12, 8) : new Thickness(10, 8),
+            BackgroundColor = IsLessonExperience ? Color.FromArgb("#1C4D3A") : Colors.White
         };
         var backButton = new Button
         {
             Text = "‹",
             FontSize = 38,
-            TextColor = Color.FromArgb("#243B53"),
+            TextColor = IsLessonExperience ? Color.FromArgb("#FFF8E6") : Color.FromArgb("#243B53"),
             BackgroundColor = Colors.Transparent,
             Padding = new Thickness(4, 0),
             HorizontalOptions = LayoutOptions.Start,
             VerticalOptions = LayoutOptions.Center
         };
-        backButton.Clicked += async (_, _) => await Shell.Current.GoToAsync("..");
+        if (IsLessonExperience)
+        {
+            SemanticProperties.SetDescription(backButton, _section == "lessonDetails" ? "Back to lesson plans" : "Back to previous screen");
+            SemanticProperties.SetHint(backButton, "Returns to the previous screen.");
+        }
+
+        backButton.Clicked += async (_, _) =>
+        {
+            if (IsLessonExperience)
+            {
+                await backButton.ScaleToAsync(0.92, 60, Easing.CubicOut);
+                await backButton.ScaleToAsync(1, 80, Easing.CubicOut);
+            }
+
+            await Shell.Current.GoToAsync("..");
+        };
         header.Add(backButton, 0, 0);
         header.Add(new Label
         {
             Text = GetPageTitle(),
             FontSize = 19,
             FontAttributes = FontAttributes.Bold,
-            TextColor = Color.FromArgb("#111111"),
+            TextColor = IsLessonExperience ? Color.FromArgb("#FFF8E6") : Color.FromArgb("#111111"),
             HorizontalTextAlignment = TextAlignment.Center,
             VerticalTextAlignment = TextAlignment.Center,
             LineBreakMode = LineBreakMode.TailTruncation
@@ -333,8 +411,258 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         return header;
     }
 
+    private Border CreateLessonPlanCard(CatalogItem item)
+    {
+        var plan = item.LessonPlan;
+        var accentColor = GetLessonAccentColor(plan);
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection { new(5), new(72), new(GridLength.Star) },
+            ColumnSpacing = 10,
+            Padding = new Thickness(12),
+            MinimumHeightRequest = 112
+        };
+        row.Add(new BoxView
+        {
+            BackgroundColor = accentColor,
+            WidthRequest = 5,
+            VerticalOptions = LayoutOptions.Fill
+        }, 0, 0);
+
+        View thumbnailContent = string.IsNullOrWhiteSpace(item.Image)
+            ? new Label
+            {
+                Text = GetLessonIcon(plan),
+                FontSize = 38,
+                TextColor = accentColor,
+                HorizontalTextAlignment = TextAlignment.Center,
+                VerticalTextAlignment = TextAlignment.Center
+            }
+            : new Image
+            {
+                Source = item.Image,
+                Aspect = Aspect.AspectFill,
+                IsAnimationPlaying = true
+            };
+
+        row.Add(new Border
+        {
+            BackgroundColor = Color.FromArgb("#E2F0E7"),
+            Stroke = Color.FromArgb("#C6DCCB"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) },
+            WidthRequest = 72,
+            MinimumHeightRequest = 72,
+            MaximumHeightRequest = 120,
+            VerticalOptions = LayoutOptions.Center,
+            Content = thumbnailContent
+        }, 1, 0);
+
+        var details = new VerticalStackLayout
+        {
+            Spacing = 7,
+            VerticalOptions = LayoutOptions.Center
+        };
+        details.Children.Add(new Label
+        {
+            Text = item.Title,
+            FontSize = 19,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = Color.FromArgb("#18352B"),
+            LineBreakMode = LineBreakMode.WordWrap
+        });
+        if (plan is not null && !string.IsNullOrWhiteSpace(plan.Activity))
+        {
+            details.Children.Add(new Label
+            {
+                Text = plan.Activity,
+                FontSize = 14,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Color.FromArgb("#28684F"),
+                LineBreakMode = LineBreakMode.WordWrap
+            });
+        }
+
+        var chips = new FlexLayout
+        {
+            Direction = FlexDirection.Row,
+            Wrap = FlexWrap.Wrap,
+            AlignItems = FlexAlignItems.Start,
+            AlignContent = FlexAlignContent.Start,
+            JustifyContent = FlexJustify.Start
+        };
+        if (plan is not null)
+        {
+            chips.Children.Add(CreateLessonChip(plan.Category, "#E5F0E6", "#245B47"));
+            chips.Children.Add(CreateLessonChip(plan.SchoolLevel, "#DCECF3", "#315D70"));
+            chips.Children.Add(CreateLessonChip(GetLessonGradeLabel(plan.GradeLevel), "#FFF1B8", "#5C4A13"));
+            chips.Children.Add(CreateLessonChip($"{plan.DurationMinutes} min", "#FBE9E2", "#874837"));
+            if (plan.Locked)
+            {
+                chips.Children.Add(CreateLessonChip("Completed", "#E5F0E6", "#245B47"));
+            }
+        }
+        details.Children.Add(chips);
+        if (plan is not null)
+        {
+            details.Children.Add(new Label
+            {
+                Text = $"Scheduled {plan.ScheduledDate.ToString("MMM d, yyyy")}",
+                FontSize = 13,
+                TextColor = Color.FromArgb("#3F5A4C"),
+                LineBreakMode = LineBreakMode.WordWrap
+            });
+        }
+        else
+        {
+            details.Children.Add(new Label
+            {
+                Text = item.Description,
+                FontSize = 13,
+                TextColor = Color.FromArgb("#3F5A4C"),
+                LineBreakMode = LineBreakMode.WordWrap
+            });
+        }
+        row.Add(details, 2, 0);
+
+        var card = new Border
+        {
+            BackgroundColor = Color.FromArgb("#FFFEF7"),
+            Stroke = Color.FromArgb("#D5E3D7"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Content = row
+        };
+        SemanticProperties.SetDescription(card, plan is null
+            ? item.Title
+            : $"{item.Title}. {plan.Activity}. {plan.Category}. {plan.SchoolLevel}. {GetLessonGradeLabel(plan.GradeLevel)}. {plan.DurationMinutes} minutes. Scheduled {plan.ScheduledDate.ToString("MMMM d, yyyy")}.{(plan.Locked ? " Completed." : string.Empty)}");
+        SemanticProperties.SetHint(card, "Opens this lesson plan in view-only mode.");
+
+        var isOpening = false;
+        var tapGesture = new TapGestureRecognizer();
+        tapGesture.Tapped += async (_, _) =>
+        {
+            if (isOpening)
+            {
+                return;
+            }
+
+            isOpening = true;
+            try
+            {
+                await card.ScaleToAsync(0.98, 70, Easing.CubicOut);
+                await card.ScaleToAsync(1, 90, Easing.CubicOut);
+                await OpenItemAsync(item);
+            }
+            finally
+            {
+                isOpening = false;
+            }
+        };
+        card.GestureRecognizers.Add(tapGesture);
+        return card;
+    }
+
+    private static Border CreateLessonChip(string text, string backgroundColor, string textColor)
+    {
+        return new Border
+        {
+            BackgroundColor = Color.FromArgb(backgroundColor),
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(10) },
+            Padding = new Thickness(9, 6),
+            Margin = new Thickness(0, 2, 6, 2),
+            Content = new Label
+            {
+                Text = text,
+                FontSize = 13,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Color.FromArgb(textColor),
+                LineBreakMode = LineBreakMode.WordWrap
+            }
+        };
+    }
+
+    private static string GetLessonGradeLabel(string? gradeLevel)
+    {
+        var grade = gradeLevel?.Trim() ?? string.Empty;
+        while (grade.StartsWith("Grade", StringComparison.OrdinalIgnoreCase))
+        {
+            grade = grade["Grade".Length..].TrimStart(' ', ':', '-');
+        }
+
+        return string.IsNullOrWhiteSpace(grade) ? "Grade not specified" : $"Grade {grade}";
+    }
+
+    private static Color GetLessonAccentColor(LessonPlan? plan)
+    {
+        var identity = $"{plan?.Category} {plan?.Activity}".ToLowerInvariant();
+        if (identity.Contains("soccer") || identity.Contains("volleyball") || identity.Contains("water"))
+        {
+            return Color.FromArgb("#397D8D");
+        }
+
+        if (identity.Contains("team") || identity.Contains("partner") || identity.Contains("cooperative"))
+        {
+            return Color.FromArgb("#C66D52");
+        }
+
+        if (identity.Contains("fitness") || identity.Contains("movement") || identity.Contains("sensory"))
+        {
+            return Color.FromArgb("#B17F13");
+        }
+
+        return Color.FromArgb("#2B7650");
+    }
+
+    private static string GetLessonIcon(LessonPlan? plan)
+    {
+        var identity = $"{plan?.Category} {plan?.Activity}".ToLowerInvariant();
+        if (identity.Contains("basketball"))
+        {
+            return "🏀";
+        }
+
+        if (identity.Contains("soccer"))
+        {
+            return "⚽";
+        }
+
+        if (identity.Contains("volleyball"))
+        {
+            return "🏐";
+        }
+
+        if (identity.Contains("team") || identity.Contains("partner") || identity.Contains("cooperative"))
+        {
+            return "🤝";
+        }
+
+        if (identity.Contains("movement") || identity.Contains("fitness"))
+        {
+            return "🏃";
+        }
+
+        if (identity.Contains("sensory"))
+        {
+            return "🌿";
+        }
+
+        if (identity.Contains("target") || identity.Contains("throw"))
+        {
+            return "🎯";
+        }
+
+        return "📋";
+    }
+
     private Border CreateCard(CatalogItem item)
     {
+        if (_section == "lessons")
+        {
+            return CreateLessonPlanCard(item);
+        }
+
         var row = new Grid
         {
             ColumnDefinitions = new ColumnDefinitionCollection { new(74), new(GridLength.Star), new(24) },
@@ -440,31 +768,235 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
         };
     }
 
+    private static void BuildLessonPlanDetail(VerticalStackLayout body, LessonPlan plan)
+    {
+        var mediaUrl = !string.IsNullOrWhiteSpace(plan.GifUrl) ? plan.GifUrl : plan.ImageUrl;
+        if (!string.IsNullOrWhiteSpace(mediaUrl))
+        {
+            body.Children.Add(new Border
+            {
+                BackgroundColor = Color.FromArgb("#E2F0E7"),
+                Stroke = Color.FromArgb("#D5E3D7"),
+                StrokeThickness = 1,
+                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+                Padding = new Thickness(6),
+                Content = new Image
+                {
+                    Source = mediaUrl,
+                    HeightRequest = 250,
+                    Aspect = Aspect.AspectFit,
+                    IsAnimationPlaying = true
+                }
+            });
+        }
+
+        var overview = new VerticalStackLayout { Spacing = 7 };
+        overview.Children.Add(new Label
+        {
+            Text = "LESSON SNAPSHOT",
+            FontSize = 11,
+            FontAttributes = FontAttributes.Bold,
+            CharacterSpacing = 1.2,
+            TextColor = Color.FromArgb("#456358")
+        });
+        overview.Children.Add(new Label
+        {
+            Text = plan.Activity,
+            FontSize = 22,
+            FontAttributes = FontAttributes.Bold,
+            TextColor = Color.FromArgb("#18352B"),
+            LineBreakMode = LineBreakMode.WordWrap
+        });
+        overview.Children.Add(new Label
+        {
+            Text = plan.Category,
+            FontSize = 15,
+            TextColor = Color.FromArgb("#42574A"),
+            LineBreakMode = LineBreakMode.WordWrap
+        });
+        if (plan.Locked)
+        {
+            overview.Children.Add(CreateLessonChip("Completed", "#FFF1B8", "#5C4A13"));
+        }
+
+        var metadata = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Star), new(GridLength.Star) },
+            ColumnSpacing = 8,
+            Margin = new Thickness(0, 4, 0, 0)
+        };
+        metadata.Add(CreateLessonMetadataCell("SCHOOL LEVEL", plan.SchoolLevel, "#DCECF3"), 0, 0);
+        metadata.Add(CreateLessonMetadataCell("GRADE", GetLessonGradeLabel(plan.GradeLevel), "#FFF1B8"), 1, 0);
+        overview.Children.Add(metadata);
+        body.Children.Add(new Border
+        {
+            BackgroundColor = Color.FromArgb("#E5F0E6"),
+            Stroke = Color.FromArgb("#C9DCCB"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Padding = new Thickness(17),
+            Content = overview
+        });
+
+        var schedule = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection { new(GridLength.Star), new(GridLength.Auto) },
+            ColumnSpacing = 12,
+            Padding = new Thickness(16, 14)
+        };
+        schedule.Add(new VerticalStackLayout
+        {
+            Spacing = 4,
+            Children =
+            {
+                new Label
+                {
+                    Text = "SCHEDULED",
+                    FontSize = 11,
+                    FontAttributes = FontAttributes.Bold,
+                    CharacterSpacing = 1,
+                    TextColor = Color.FromArgb("#456358")
+                },
+                new Label
+                {
+                    Text = plan.ScheduledDate.ToString("D"),
+                    FontSize = 15,
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor = Color.FromArgb("#18352B"),
+                    LineBreakMode = LineBreakMode.WordWrap
+                }
+            }
+        }, 0, 0);
+        schedule.Add(new Border
+        {
+            BackgroundColor = Color.FromArgb("#DCECF3"),
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(12) },
+            Padding = new Thickness(12, 9),
+            VerticalOptions = LayoutOptions.Center,
+            Content = new Label
+            {
+                Text = $"{plan.DurationMinutes} min",
+                FontSize = 14,
+                FontAttributes = FontAttributes.Bold,
+                TextColor = Color.FromArgb("#315D70"),
+                HorizontalTextAlignment = TextAlignment.Center
+            }
+        }, 1, 0);
+        body.Children.Add(new Border
+        {
+            BackgroundColor = Color.FromArgb("#FFFEF7"),
+            Stroke = Color.FromArgb("#D5E3D7"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Content = schedule
+        });
+
+        var objectives = new VerticalStackLayout
+        {
+            Spacing = 8,
+            Children =
+            {
+                new Label
+                {
+                    Text = "WHAT YOU’LL PRACTICE",
+                    FontSize = 12,
+                    FontAttributes = FontAttributes.Bold,
+                    CharacterSpacing = 0.8,
+                    TextColor = Color.FromArgb("#456358")
+                },
+                new Label
+                {
+                    Text = plan.Objectives,
+                    FontSize = 16,
+                    TextColor = Color.FromArgb("#263A30"),
+                    LineBreakMode = LineBreakMode.WordWrap
+                }
+            }
+        };
+        body.Children.Add(new Border
+        {
+            BackgroundColor = Color.FromArgb("#FFFEF7"),
+            Stroke = Color.FromArgb("#D5E3D7"),
+            StrokeThickness = 1,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+            Padding = new Thickness(17),
+            Content = objectives
+        });
+    }
+
+    private static Border CreateLessonMetadataCell(string label, string value, string color)
+    {
+        return new Border
+        {
+            BackgroundColor = Color.FromArgb(color),
+            StrokeThickness = 0,
+            StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(12) },
+            Padding = new Thickness(11, 9),
+            Content = new VerticalStackLayout
+            {
+                Spacing = 3,
+                Children =
+                {
+                    new Label
+                    {
+                        Text = label,
+                        FontSize = 10,
+                        FontAttributes = FontAttributes.Bold,
+                        CharacterSpacing = 0.6,
+                        TextColor = Color.FromArgb("#40584B")
+                    },
+                    new Label
+                    {
+                        Text = value,
+                        FontSize = 14,
+                        FontAttributes = FontAttributes.Bold,
+                        TextColor = Color.FromArgb("#18352B"),
+                        LineBreakMode = LineBreakMode.WordWrap
+                    }
+                }
+            }
+        };
+    }
+
     private void BuildDetail(VerticalStackLayout body)
     {
         if (_section == "lessonDetails")
         {
             if (_lessonPlan is not { } plan)
             {
-                AddDetailSection(body, "Lesson plan unavailable", "Return to the lesson list and choose a plan to view its details.");
+                body.Children.Add(new Border
+                {
+                    BackgroundColor = Color.FromArgb("#FFFEF7"),
+                    Stroke = Color.FromArgb("#D5E3D7"),
+                    StrokeThickness = 1,
+                    StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(18) },
+                    Padding = new Thickness(18),
+                    Content = new VerticalStackLayout
+                    {
+                        Spacing = 6,
+                        Children =
+                        {
+                            new Label
+                            {
+                                Text = "Lesson plan unavailable",
+                                FontSize = 20,
+                                FontAttributes = FontAttributes.Bold,
+                                TextColor = Color.FromArgb("#18352B")
+                            },
+                            new Label
+                            {
+                                Text = "Return to the lesson list and choose a plan to view its details.",
+                                FontSize = 15,
+                                TextColor = Color.FromArgb("#42574A")
+                            }
+                        }
+                    }
+                });
                 return;
             }
 
-            var mediaUrl = !string.IsNullOrWhiteSpace(plan.GifUrl) ? plan.GifUrl : plan.ImageUrl;
-            if (!string.IsNullOrWhiteSpace(mediaUrl))
-            {
-                body.Children.Add(new Image
-                {
-                    Source = mediaUrl,
-                    HeightRequest = 240,
-                    Aspect = Aspect.AspectFit,
-                    BackgroundColor = Colors.White
-                });
-            }
-
-            AddDetailSection(body, "Overview", $"{plan.SchoolLevel} · Grade {plan.GradeLevel}\n{plan.Category} · {plan.Activity}");
-            AddDetailSection(body, "Scheduled", $"{plan.ScheduledDate.ToString("D")} · {plan.DurationMinutes} minutes");
-            AddDetailSection(body, "Objectives", plan.Objectives);
+            BuildLessonPlanDetail(body, plan);
             return;
         }
 
@@ -694,7 +1226,7 @@ public class Sprint1CatalogPage : ContentPage, IQueryAttributable
                 .Where(plan => !_lockedLessonPlansOnly || plan.Locked)
                 .Select(plan => new CatalogItem(
                 plan.Title,
-                $"{plan.SchoolLevel} · Grade {plan.GradeLevel} · {plan.Activity}",
+                $"{plan.SchoolLevel} · {GetLessonGradeLabel(plan.GradeLevel)} · {plan.Activity}",
                 "☷",
                 "#E3F0FF",
                 !string.IsNullOrWhiteSpace(plan.GifUrl) ? plan.GifUrl : plan.ImageUrl ?? string.Empty,
