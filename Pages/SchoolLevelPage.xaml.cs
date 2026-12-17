@@ -58,7 +58,10 @@ public partial class SchoolLevelPage : ContentPage
             DeleteAccountSubmitButton.IsEnabled = true;
         }
     }
-
+    private async void OnPrivacyClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(PrivacyPolicyPage));
+    }
     private async void OnSignOutClicked(object? sender, EventArgs e)
     {
         var signOutButton = sender as Button;
