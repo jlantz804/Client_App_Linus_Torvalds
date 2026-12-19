@@ -20,6 +20,7 @@ public partial class ActivitiesPage : ContentPage
     private string _schoolCode = string.Empty;
     private bool _loaded;
     private bool _busy;
+    private bool _elementaryPickerLoading;
 
     public ObservableCollection<ActivityItem> VisibleActivities { get; } = [];
     public ObservableCollection<ActivityItemSubcategory> Subcategories
@@ -259,23 +260,58 @@ public partial class ActivitiesPage : ContentPage
         ActivityNameEntry.Text = string.Empty;
         EditorCategoryLabel.Text = $"{SchoolLabel.Text} · {_selectedCategory.Name}";
         ValidationLabel.IsVisible = false;
+
+        // Default to the level the teacher is viewing, but allow additional levels.
+        // Elementary categories must be resolved separately when another level is selected.
+        ElementaryCategoryPicker.ItemsSource = _schoolCode == "elementary"
+            ? _categories.Select(c => c.Name).ToList()
+            : new List<string>();
+        if (_schoolCode == "elementary")
+        {
+            ElementaryCategoryPicker.SelectedItem = _selectedCategory.Name;
+        }
+        ElementaryLevelCheckBox.IsChecked = _schoolCode == "elementary";
+        MiddleLevelCheckBox.IsChecked = _schoolCode == "middle";
+        HighLevelCheckBox.IsChecked = _schoolCode == "high";
+        ElementaryCategoryPanel.IsVisible = ElementaryLevelCheckBox.IsChecked;
         EditorOverlay.IsVisible = true;
     }
 
 
 
     // Rishi: Show category options when Elementary is checked.
-    private void OnElementaryLevelChanged(
+    private async void OnElementaryLevelChanged(
         object? sender,
         CheckedChangedEventArgs e)
     {
-        var categoryPanel =
-            this.FindByName<VerticalStackLayout>(
-                "ElementaryCategoryPanel");
+        ElementaryCategoryPanel.IsVisible = e.Value;
 
-        if (categoryPanel != null)
+        // When adding Elementary from Middle/High, fetch the Elementary categories.
+        if (!e.Value || !EditorOverlay.IsVisible ||
+            ElementaryCategoryPicker.ItemsSource is { Count: > 0 } || _elementaryPickerLoading)
         {
-            categoryPanel.IsVisible = e.Value;
+            return;
+        }
+
+        _elementaryPickerLoading = true;
+        SaveActivityButton.IsEnabled = false;
+        try
+        {
+            var categories = await _activities.GetActivityCategoriesAsync("elementary");
+            ElementaryCategoryPicker.ItemsSource = categories.Select(c => c.Name).ToList();
+            if (categories.Count == 0)
+            {
+                ShowValidation("No Elementary categories were found in Supabase.");
+            }
+        }
+        catch (Exception ex)
+        {
+            ShowValidation($"Could not load Elementary categories: {ex.Message}");
+        }
+        finally
+        {
+            _elementaryPickerLoading = false;
+            SaveActivityButton.IsEnabled = !_busy;
         }
     }
 
@@ -290,7 +326,7 @@ public partial class ActivitiesPage : ContentPage
 
     private async void OnSaveClicked(object? sender, EventArgs e)
     {
-        if (_busy || _selectedCategory is null)
+        if (_busy || _selectedCategory is null || _elementaryPickerLoading)
         {
             return;
         }
@@ -301,6 +337,27 @@ public partial class ActivitiesPage : ContentPage
             ShowValidation("Enter an activity name between 1 and 100 characters.");
             return;
         }
+
+        // Save to the school levels selected in the popup, not just the current page.
+        var selectedLevels = new List<string>();
+        if (ElementaryLevelCheckBox.IsChecked) selectedLevels.Add("elementary");
+        if (MiddleLevelCheckBox.IsChecked) selectedLevels.Add("middle");
+        if (HighLevelCheckBox.IsChecked) selectedLevels.Add("high");
+        if (selectedLevels.Count == 0)
+        {
+            ShowValidation("Select at least one school level.");
+            return;
+        }
+
+        string? elementaryCategory = ElementaryLevelCheckBox.IsChecked
+            ? ElementaryCategoryPicker.SelectedItem as string
+            : null;
+        if (ElementaryLevelCheckBox.IsChecked && string.IsNullOrWhiteSpace(elementaryCategory))
+        {
+            ShowValidation("Choose an Elementary activity category.");
+            return;
+        }
+
         // Convert Subcategories to List<string>
         // Clean subcategories: trim, drop blanks/symbol-only entries, remove duplicates
         var subcategories = _activities.NewSubcategories
@@ -313,34 +370,85 @@ public partial class ActivitiesPage : ContentPage
         SetBusy(true, "Saving activity...");
         try
         {
-            ActivityError result = await _activities.AddActivityAsync(_selectedCategory.Id, name);
-            if (result != ActivityError.NoError)
+            // Existing business logic resolves the correct category for EACH selected level.
+            ActivityBatchResult result = await _activities.AddActivityToLevelsAsync(
+                name, selectedLevels, elementaryCategory);
+            if (result.Added.Count == 0)
             {
-                ShowValidation(result.ToUserMessage());
+                ShowValidation(result.Summary);
                 return;
             }
 
             // NEW: add Subcategories for activity
-            var activities = await _activities.GetActivitiesByCategoryAsync(_selectedCategory.Id);
-            var newActivity = activities.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
-            if (newActivity is null)
-            {
-                await DisplayAlertAsync("Error: Adding Subcategories", "The activity was saved but could not be found to add subcategories", "OK");
-                return;
-            }
-
+            // Each selected school level has its own activity record and ID.
+            var subcategoryErrors = new List<string>();
             if (subcategories.Count > 0)
             {
-                ActivityError subcatResult = await MauiProgram.BusinessLogic.AddSubcat(newActivity.Id, name, subcategories);
-                if (subcatResult != ActivityError.NoError)
+                foreach (string addedLevel in result.Added)
                 {
-                    await DisplayAlertAsync("Oops something went wrong", subcatResult.ToString(), "OK");
-                    return;
+                    string level = addedLevel switch
+                    {
+                        "Elementary" => "elementary",
+                        "Middle School" => "middle",
+                        "High School" => "high",
+                        _ => string.Empty
+                    };
+                    if (level.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        string categoryName = level == "elementary"
+                            ? elementaryCategory!
+                            : "Sports & Activities";
+                        var categories = await _activities.GetActivityCategoriesAsync(level);
+                        var category = categories.FirstOrDefault(c =>
+                            string.Equals(c.Name, categoryName, StringComparison.OrdinalIgnoreCase));
+                        if (category is null)
+                        {
+                            subcategoryErrors.Add($"{addedLevel}: category not found");
+                            continue;
+                        }
+
+                        var activities = await _activities.GetActivitiesByCategoryAsync(category.Id);
+                        var newActivity = activities.FirstOrDefault(a =>
+                            string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase));
+                        if (newActivity is null)
+                        {
+                            subcategoryErrors.Add($"{addedLevel}: new activity not found");
+                            continue;
+                        }
+
+                        ActivityError subcatResult = await _activities.AddSubcat(
+                            newActivity.Id, name, subcategories);
+                        if (subcatResult != ActivityError.NoError)
+                        {
+                            subcategoryErrors.Add($"{addedLevel}: {subcatResult.ToUserMessage()}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        subcategoryErrors.Add($"{addedLevel}: {ex.Message}");
+                    }
                 }
             }
 
             EditorOverlay.IsVisible = false;
             await ReadActivitiesAsync();
+
+            // A cross-level save can succeed in some levels and fail in others.
+            string summary = result.Summary;
+            if (subcategoryErrors.Count > 0)
+            {
+                summary += "\nSubcategory errors: " + string.Join("; ", subcategoryErrors);
+            }
+            await DisplayAlertAsync(
+                result.Failed.Count > 0 || subcategoryErrors.Count > 0
+                    ? "Activity saved with warnings"
+                    : "Activity saved",
+                summary, "OK");
         }
         catch (Exception ex)
         {
